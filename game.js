@@ -1380,17 +1380,17 @@
     const bl = bossLevel();
     const pct = Math.round((bl.into / bl.need) * 100);
     const h = new Date().getHours();
-    const sun = h >= 7 && h < 17 ? '☀️' : h >= 17 && h < 20 ? '🌇' : h >= 5 && h < 7 ? '🌅' : '🌙';
+    const sun = h >= 5 && h < 20 ? '<span class="px-ico" data-i="8" aria-hidden="true"></span>' : '<span class="px-ico" data-i="9" aria-hidden="true"></span>';
     const syncOk = typeof sb !== 'undefined' && sb.ok;
     const html = `
       <button class="g-boss" type="button" data-boss aria-label="대장 정보">
         <span class="g-boss-av">${charArt(BOSS) || '👑'}</span>
         <span class="g-boss-txt"><b>대장 Lv.${bl.lv}</b><span class="g-xp"><i style="width:${pct}%"></i></span></span>
       </button>
-      <span class="g-coins" title="코인">🪙 <b>${G.coins}</b></span>
+      <span class="g-coins" title="코인"><span class="px-ico" data-i="7" aria-hidden="true"></span><b>${G.coins}</b></span>
       <span class="g-clock">${sun} ${esc(fmtTime(new Date().toISOString()).replace(/^오[전후] /, ''))}</span>
       <button class="g-sync ${syncOk ? 'is-live' : 'is-off'}" type="button" data-sync aria-label="새로고침"><i></i>${syncOk ? 'LIVE' : '오프라인'}</button>
-      <button class="g-menu" type="button" data-menu aria-label="메뉴">☰</button>`;
+      <button class="g-menu" type="button" data-menu aria-label="메뉴"><span class="px-ico" data-i="10" aria-hidden="true"></span></button>`;
     if (E.topHtml !== html) { E.top.innerHTML = html; E.topHtml = html; }
   }
 
@@ -1462,7 +1462,7 @@
         <div class="gc-id"><h3>${esc(c.name)} <em>Lv.${bl.lv} 지휘관</em></h3><p>어벤져스타워 총사령관 · 연속 출석 ${G.daily.streak || 0}일</p></div>
         <button class="gc-x" type="button" data-card-close aria-label="닫기">✕</button></div>
         <div class="gc-bars"><div class="gc-row"><label>지휘 경험</label>${bar('xp', (bl.into / bl.need) * 100)}<span>${bl.into}/${bl.need}</span></div>
-        <div class="gc-row"><label>코인</label><b class="gc-coin">🪙 ${G.coins}</b><span>미션 ${m.done.length}/${MISSIONS.length}</span></div></div>
+        <div class="gc-row"><label>코인</label><b class="gc-coin"><span class="px-ico is-s" data-i="7" aria-hidden="true"></span> ${G.coins}</b><span>미션 ${m.done.length}/${MISSIONS.length}</span></div></div>
         <div class="gc-btns"><button type="button" data-act="meeting">🗣️ 전원 회의 소집</button><button type="button" data-act="quests">📋 퀘스트</button><button type="button" data-act="order">📣 지령</button></div>`;
     }
     const g = G.heroes[id];
