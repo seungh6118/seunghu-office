@@ -5,6 +5,7 @@
      assets/pixel/hero-<id>-walk.png   걷기 프레임 스트립 (가로로 이어 붙임)
      assets/pixel/hero-<id>-work.png   타이핑 프레임 스트립 (있는 캐릭터만)
      assets/pixel/hero-<id>-cheer.png  환호 프레임 스트립 (있는 캐릭터만)
+     assets/pixel/hero-<id>-sleep.png  졸기(앉아서) 프레임 스트립 (있는 캐릭터만)
      assets/pixel/hero-<id>-face.png   얼굴 아이콘
    모든 프레임은 캐릭터별로 같은 칸 크기·같은 발바닥 기준으로 맞춰져 있다.
    동작 프레임이 없는 캐릭터/동작은 대기 그림을 CSS 로 통통 움직여 대신한다.
@@ -13,9 +14,9 @@
   'use strict';
 
   /* 칸 크기(도트)와 동작별 프레임 수 */
-  const META = {"huhu":{"w":34,"h":45,"walk":4},"muse":{"w":29,"h":45,"walk":2},"cue":{"w":34,"h":45,"walk":4},"gemini":{"w":44,"h":45,"walk":4,"work":2},"vooy":{"w":43,"h":45,"walk":4,"work":2},"seunghu":{"w":39,"h":45,"walk":4,"work":2,"cheer":4}};
+  const META = {"huhu":{"w":54,"h":45,"walk":4,"work":2,"sleep":2},"muse":{"w":51,"h":45,"walk":4,"work":2},"cue":{"w":34,"h":45,"walk":4},"gemini":{"w":44,"h":45,"walk":4,"work":2},"vooy":{"w":48,"h":45,"walk":4,"work":2,"cheer":2,"sleep":2},"seunghu":{"w":39,"h":45,"walk":4,"work":2,"cheer":4}};
   const PX = 2;                          /* 월드에서 도트 한 칸 = 화면 2px (정수 배율 → 뭉개지지 않음) */
-  const VER = '20261128-px2';
+  const VER = '20261128-px3';
   const FACE = { huhu: 1, muse: 1, cue: 1, gemini: 1, vooy: 1, seunghu: 1 };
 
   const base = (id) => `assets/pixel/hero-${id}`;
@@ -30,7 +31,7 @@
   /* 미리 받아 두면 첫 화면에서 깜빡이지 않는다 */
   Object.keys(META).forEach((id) => {
     const m = META[id];
-    [src(id), face(id)].concat(['walk', 'work', 'cheer'].filter((a) => m[a]).map((a) => src(id, a))).forEach((u) => { const i = new Image(); i.src = u; });
+    [src(id), face(id)].concat(['walk', 'work', 'cheer', 'sleep'].filter((a) => m[a]).map((a) => src(id, a))).forEach((u) => { const i = new Image(); i.src = u; });
   });
 
   function strip(id, act) {
@@ -52,10 +53,10 @@
       const m = META[id];
       if (!m) return null;
       const s = size(id);
-      const has = ['walk', 'work', 'cheer'].filter((a) => m[a]).map((a) => `has-${a}`).join(' ');
+      const has = ['walk', 'work', 'cheer', 'sleep'].filter((a) => m[a]).map((a) => `has-${a}`).join(' ');
       return `<div class="hero-art is-sprite ${has}" data-hero="${id}" style="width:${s.w}px;height:${s.h}px">
         <span class="h-shadow" aria-hidden="true"></span>
-        <span class="h-body"><img class="h-img" src="${src(id)}" alt="" draggable="false" decoding="async" />${strip(id, 'walk')}${strip(id, 'work')}${strip(id, 'cheer')}</span>
+        <span class="h-body"><img class="h-img" src="${src(id)}" alt="" draggable="false" decoding="async" />${strip(id, 'walk')}${strip(id, 'work')}${strip(id, 'cheer')}${strip(id, 'sleep')}</span>
         <span class="h-holo" aria-hidden="true"></span>
       </div>`;
     },

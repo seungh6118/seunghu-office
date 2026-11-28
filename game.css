@@ -67,8 +67,11 @@
 
 /* 잠자기: 어둡게 + 느리게 끄덕 */
 .hero-art.is-sleep .h-body { animation: pxSleep 2.4s steps(1) infinite; filter: brightness(.82) saturate(.8); }
-.hero-art.is-sleep .h-anim { display: none !important; }
+.hero-art.is-sleep .h-anim:not(.h-sleep) { display: none !important; }
 .hero-art.is-sleep .h-img { visibility: visible !important; }
+.hero-art.is-sleep.has-sleep .h-sleep { display: block; animation-duration: 2.2s; }
+.hero-art.is-sleep.has-sleep .h-img { visibility: hidden !important; }
+.hero-art.is-sleep.has-sleep .h-body { animation: none; filter: brightness(.85) saturate(.85); }
 @keyframes pxSleep { 0%, 50% { transform: translateY(2px); } 51%, 100% { transform: translateY(4px); } }
 
 /* 아바타용 얼굴 도트 */
