@@ -17,9 +17,22 @@
 .hero-art.is-sprite .h-body { animation: pxBreath 1.6s steps(1) infinite; }
 @keyframes pxBreath { 0%, 55% { transform: translateY(0); } 56%, 100% { transform: translateY(-2px); } }
 
-/* 걷기: 도트 4칸씩 통통 */
+/* 걷기: 도트 2칸씩 통통 (+ 걷기 프레임이 있으면 프레임 재생) */
 .hero-art.is-walk .h-body { animation: pxWalk .36s steps(1) infinite; }
-@keyframes pxWalk { 0% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes pxWalk { 0% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+/* 동작 프레임 스트립 — 있는 캐릭터만 대기 그림 대신 재생 */
+.hero-art .h-anim { display: none; position: absolute; inset: 0; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; animation-iteration-count: infinite; animation-name: pxStrip; animation-fill-mode: none; }
+@keyframes pxStrip { from { background-position-x: 0; } to { background-position-x: calc(var(--sw) * -1); } }
+.hero-art.is-walk.has-walk .h-walk { display: block; animation-duration: .5s; }
+.hero-art.is-walk.has-walk .h-img { visibility: hidden; }
+.hero-art.is-work.has-work .h-work { display: block; animation-duration: .9s; }
+.hero-art.is-work.has-work .h-img { visibility: hidden; }
+.hero-art.is-work.has-work .h-holo { display: none !important; }
+.hero-art.is-work.has-work .h-body { animation: none; }
+.hero-art.is-cheer.has-cheer .h-cheer { display: block; animation-duration: .6s; animation-iteration-count: 3; animation-fill-mode: forwards; }
+.hero-art.is-cheer.has-cheer .h-img { visibility: hidden; }
+.hero-art.is-cheer.has-cheer .h-body { animation: none; }
 .hero-art.is-walk .h-shadow { animation: pxShadow .36s steps(1) infinite; }
 @keyframes pxShadow { 0% { width: 82%; margin-left: -41%; } 50% { width: 66%; margin-left: -33%; } }
 
@@ -54,6 +67,8 @@
 
 /* 잠자기: 어둡게 + 느리게 끄덕 */
 .hero-art.is-sleep .h-body { animation: pxSleep 2.4s steps(1) infinite; filter: brightness(.82) saturate(.8); }
+.hero-art.is-sleep .h-anim { display: none !important; }
+.hero-art.is-sleep .h-img { visibility: visible !important; }
 @keyframes pxSleep { 0%, 50% { transform: translateY(2px); } 51%, 100% { transform: translateY(4px); } }
 
 /* 아바타용 얼굴 도트 */
@@ -633,3 +648,8 @@ body, button, input, select, textarea { letter-spacing: 0; }
 .g-world.is-smooth .g-map { image-rendering: auto; }
 
 .gb.xp i, .gb.en i, .gb.low i, .gb.st i, .gb i { background-color: var(--gb, #2f6fe0); }
+
+/* 밤 배경: 낮 배경 위에 겹쳐 두고 시간대에 따라 서서히 나타난다 */
+.g-map-night { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 4s ease; pointer-events: none; }
+.g-world.is-smooth .g-map-night { image-rendering: auto; }
+.g-tint { display: none; }

@@ -1864,11 +1864,20 @@
       if (z.html !== html) { z.el.innerHTML = html; z.html = html; }
     });
   }
+  /* 낮 ↔ 밤: 19:30~05:30 는 밤 배경, 17:00~19:30 / 05:30~07:30 는 서서히 섞인다 */
+  function nightness(d) {
+    const h = d.getHours() + d.getMinutes() / 60;
+    if (h >= 19.5 || h < 5.5) return 1;
+    if (h >= 17) return (h - 17) / 2.5;
+    if (h < 7.5) return 1 - (h - 5.5) / 2;
+    return 0;
+  }
   function updateTint() {
-    const h = new Date().getHours();
-    if (E.tint) E.tint.style.background = tintFor(h);
-    /* 맵이 어두워지는 시간엔 캐릭터도 같은 톤으로 (붙여 놓은 듯 떠 보이지 않게) */
-    if (E.actors) E.actors.style.filter = h >= 22 || h < 5 ? 'brightness(.78) saturate(.92)' : h >= 19 || h < 7 ? 'brightness(.9)' : '';
+    const n = nightness(new Date());
+    const img = $('g-map-night');
+    if (img) img.style.opacity = n.toFixed(2);
+    /* 밤에는 캐릭터도 맵과 같은 톤으로 살짝 어둡게 */
+    if (E.actors) E.actors.style.filter = n > 0.05 ? `brightness(${(1 - 0.16 * n).toFixed(2)}) saturate(${(1 - 0.08 * n).toFixed(2)})` : '';
   }
 
   function start() {
