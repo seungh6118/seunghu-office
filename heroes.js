@@ -1,33 +1,30 @@
 /* =========================================================
-   어벤져스타워 — heroes.js
-   캐릭터 그림 = 대장님이 준비한 이미지(assets/heroes/*.png)
-   · sprite(id) : 게임 월드용 전신 (CSS 로 걷기·일하기·앉기·잠자기·환호 연출)
-   · bust(id)   : 아바타·카드용 얼굴 (assets/heroes/<id>-face.png)
-   이미지는 한 장의 라인업에서 잘라 같은 비율을 유지한다 → 키 차이가 그대로 보인다.
+   어벤져스타워 — heroes.js (도트 버전)
+   캐릭터 그림 = 대장님이 준비한 도트 이미지 (assets/pixel/hero-<id>.png · hero-<id>-face.png)
+   · sprite(id) : 게임 월드용 전신 — 원본 도트 크기 그대로, CSS 로 정수 배율(PX)로 키운다
+   · bust(id)   : 아바타·카드용 얼굴 도트
    ========================================================= */
 (function () {
   'use strict';
 
-  /* 원본 라인업에서 잘라낸 픽셀 크기 (같은 축척) */
+  /* 도트 원본 크기 [가로, 세로] */
   const META = {
-    huhu: { w: 247, h: 465 },
-    muse: { w: 211, h: 467 },
-    cue: { w: 295, h: 474 },
-    gemini: { w: 260, h: 485 },
-    vooy: { w: 257, h: 483 },
-    seunghu: { w: 260, h: 500 }
+    huhu: [28, 44],
+    muse: [25, 44],
+    cue: [29, 44],
+    gemini: [31, 44],
+    vooy: [31, 44],
+    seunghu: [27, 44]
   };
-  const VER = '20261128-game4';
-  const SPRITE_MAX_H = 150;               /* 가장 큰 캐릭터(왕관 포함)의 월드 높이(px) */
-  const K = SPRITE_MAX_H / 500;
+  const PX = 2;                          /* 월드에서 도트 한 칸 = 화면 2px (정수 배율 → 뭉개지지 않음) */
+  const VER = '20261128-px1';
 
-  const src = (id) => `assets/heroes/${id}.png?v=${VER}`;
-  const face = (id) => `assets/heroes/${id}-face.png?v=${VER}`;
+  const src = (id) => `assets/pixel/hero-${id}.png?v=${VER}`;
+  const face = (id) => `assets/pixel/hero-${id}-face.png?v=${VER}`;
 
   function size(id) {
     const m = META[id];
-    if (!m) return { w: 90, h: 140 };
-    return { w: Math.round(m.w * K), h: Math.round(m.h * K) };
+    return m ? { w: m[0] * PX, h: m[1] * PX } : { w: 56, h: 88 };
   }
 
   /* 미리 받아 두면 첫 화면에서 깜빡이지 않는다 */
@@ -40,13 +37,15 @@
     ids: Object.keys(META),
     has: (id) => !!META[id],
     size,
+    PX,
+    VER,
     sprite(id) {
       if (!META[id]) return null;
       const s = size(id);
       return `<div class="hero-art is-sprite" data-hero="${id}" style="width:${s.w}px;height:${s.h}px">
         <span class="h-shadow" aria-hidden="true"></span>
         <span class="h-body"><img class="h-img" src="${src(id)}" alt="" draggable="false" decoding="async" /></span>
-        <span class="h-holo" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="h-holo" aria-hidden="true"></span>
       </div>`;
     },
     bust(id) {

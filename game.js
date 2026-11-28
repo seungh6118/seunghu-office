@@ -10,24 +10,24 @@
   if (!window.HeroArt) return;
 
   const $ = (id) => document.getElementById(id);
-  const MAP_W = 1402;
-  const MAP_H = 1122;
+  const MAP_W = 1152;
+  const MAP_H = 928;
   const GKEY = 'seunghuOffice.game.v1';
   const HERO_IDS = ['huhu', 'muse', 'gemini', 'cue', 'vooy'];
   const BOSS = 'seunghu';
 
   /* ---------------- 동선 그래프 (맵 픽셀 좌표 1402×1122) ---------------- */
   const NODES = {
-    hub: [880, 610], deskF: [760, 535], boss: [857, 410], window: [1045, 445], perf: [1175, 525],
-    loungeJ: [1030, 610], armchair: [1062, 692], sofaL: [1092, 772], sofaR: [1264, 690], coffee: [1172, 668], sofaB: [1252, 776],
-    confDoor: [620, 578], confN: [235, 505], confE: [395, 588], confS: [285, 702], confW: [112, 612], confM: [165, 706],
-    shop: [560, 790], shopW: [480, 835], wpA: [800, 690], wpB: [690, 765]
+    hub: [620, 480], deskF: [640, 372], boss: [680, 252], window: [830, 272], east: [850, 430], perf: [985, 305],
+    loungeJ: [800, 575], armchair: [845, 690], sofaL: [925, 650], sofaR: [1048, 700], coffee: [972, 640], sofaB: [975, 770],
+    confDoor: [470, 430], confN: [230, 322], confE: [360, 392], confS: [235, 508], confW: [110, 395], confM: [305, 470],
+    shop: [265, 800], shopW: [395, 805], wpA: [575, 640], wpB: [510, 742]
   };
   const EDGES = [
-    ['hub', 'deskF'], ['deskF', 'boss'], ['hub', 'window'], ['hub', 'perf'], ['hub', 'loungeJ'], ['hub', 'wpA'], ['hub', 'confDoor'],
-    ['deskF', 'confDoor'], ['loungeJ', 'armchair'], ['loungeJ', 'sofaL'], ['loungeJ', 'coffee'], ['coffee', 'sofaR'], ['coffee', 'sofaB'],
-    ['sofaL', 'sofaB'], ['wpA', 'wpB'], ['wpB', 'shop'], ['shop', 'shopW'], ['confDoor', 'confE'], ['confE', 'confN'], ['confE', 'confS'],
-    ['confS', 'confM'], ['confM', 'confW'], ['confN', 'confW'], ['window', 'perf']
+    ['hub', 'deskF'], ['deskF', 'boss'], ['deskF', 'window'], ['hub', 'east'], ['east', 'perf'], ['east', 'window'], ['hub', 'loungeJ'], ['east', 'loungeJ'],
+    ['loungeJ', 'armchair'], ['loungeJ', 'sofaL'], ['loungeJ', 'coffee'], ['coffee', 'sofaR'], ['coffee', 'sofaB'], ['sofaL', 'sofaB'],
+    ['hub', 'wpA'], ['wpA', 'wpB'], ['wpB', 'shop'], ['shop', 'shopW'],
+    ['hub', 'confDoor'], ['deskF', 'confDoor'], ['confDoor', 'confE'], ['confE', 'confN'], ['confE', 'confS'], ['confE', 'confM'], ['confM', 'confS'], ['confS', 'confW'], ['confN', 'confW']
   ];
   const ADJ = {};
   Object.keys(NODES).forEach((k) => { ADJ[k] = []; });
@@ -60,11 +60,11 @@
 
   /* 구역 (방 칩 · 접속 현황) */
   const ZONES = [
-    { id: 'boardroom', name: '회의실', emoji: '🏛️', c: [250, 600], r: 330 },
-    { id: 'performance', name: '성과실', emoji: '📊', c: [1180, 500], r: 150, view: true },
-    { id: 'workshop', name: '제작실', emoji: '🛠️', c: [540, 810], r: 190, view: true },
-    { id: 'lounge', name: '라운지', emoji: '☕', c: [1130, 730], r: 240 },
-    { id: 'hall', name: '대장실', emoji: '👑', c: [830, 480], r: 220 }
+    { id: 'boardroom', name: '회의실', emoji: '🏛️', c: [235, 400], r: 270 },
+    { id: 'performance', name: '성과실', emoji: '📊', c: [1000, 220], r: 170, view: true },
+    { id: 'workshop', name: '제작실', emoji: '🛠️', c: [270, 790], r: 270, view: true },
+    { id: 'lounge', name: '라운지', emoji: '☕', c: [970, 690], r: 200 },
+    { id: 'hall', name: '대장실', emoji: '👑', c: [650, 330], r: 230 }
   ];
   function zoneAt(p) {
     let best = null;
@@ -317,6 +317,9 @@
     cam.ty = clamp(cam.ty, Math.min(0, vh - MAP_H * cam.z), 0);
   }
   function applyCam() {
+    /* 1배 이상이면 도트를 또렷하게(nearest), 줄여 볼 때는 부드럽게 */
+    const smooth = cam.z < 0.98;
+    if (E.worldSmooth !== smooth) { E.worldSmooth = smooth; E.world.classList.toggle('is-smooth', smooth); }
     E.world.style.transform = `translate3d(${cam.tx.toFixed(2)}px,${cam.ty.toFixed(2)}px,0) scale(${cam.z.toFixed(4)})`;
   }
   function focusOn(x, y, o) {
@@ -336,11 +339,11 @@
     vw = r.width || window.innerWidth;
     vh = r.height || window.innerHeight;
     cam.zmin = Math.max(vw / MAP_W, vh / MAP_H);
-    cam.zmax = Math.max(cam.zmin * 2.2, 1.4);
+    cam.zmax = Math.max(cam.zmin * 2.2, 3);
     if (!cam.inited) {
-      cam.z = cam.zmin * (vw < 700 ? 1.18 : 1);
+      cam.z = vw < 700 ? Math.max(cam.zmin, 1) : cam.zmin;
       cam.inited = true;
-      focusOn(800, 500, { instant: true });
+      focusOn(640, 390, { instant: true });
     } else {
       cam.z = clamp(cam.z, cam.zmin, cam.zmax);
       clampCam();
@@ -482,7 +485,7 @@
   /* =========================================================
      배우(NPC) 만들기
      ========================================================= */
-  function spriteScale(y) { return 0.74 + 0.46 * (y / MAP_H); }
+  function spriteScale() { return 1; }   /* 도트는 원근 크기 변화 없이 정수 배율 */
 
   function buildWorld() {
     E.actors.innerHTML = '';
@@ -519,7 +522,7 @@
   function placeActor(a) {
     const s = spriteScale(a.pos[1]);
     a.s = s;
-    a.el.style.transform = `translate3d(${a.pos[0].toFixed(1)}px,${a.pos[1].toFixed(1)}px,0) scale(${s.toFixed(3)}) translate(-50%,-98%)`;
+    a.el.style.transform = `translate3d(${a.pos[0].toFixed(1)}px,${a.pos[1].toFixed(1)}px,0) scale(${s.toFixed(3)}) translate(-50%,-100%)`;
     a.el.style.zIndex = String(Math.round(a.pos[1]));
   }
 
@@ -611,23 +614,68 @@
     E.overlay.appendChild(el);
     setTimeout(() => el.remove(), 1500);
   }
-  function confetti(id) {
+  /* ---------------- 도트 이펙트 · 이모트 ----------------
+     assets/pixel/fx/<이름>.png 는 프레임을 가로로 이어 붙인 스트립, assets/pixel/emotes.png 는 24px 칸 8x2 */
+  const FXM = {"sparkle":[51,50,6],"levelup":[39,56,6],"coin":[38,50,6],"heart":[39,57,6],"confetti":[54,52,6],"dust":[50,44,6],"spark":[30,32,6],"steam":[26,57,6],"holo":[60,39,6],"heal":[42,53,6],"ring":[64,42,6],"appear":[64,54,6],"sig-huhu":[67,68,6],"sig-muse":[81,72,6],"sig-cue":[70,78,6],"sig-gemini":[81,78,6],"sig-vooy":[81,76,6]};
+  const EMO = { exclaim: 0, question: 1, heart: 2, angry: 3, bulb: 4, note: 5, sweat: 6, zzz: 7, coin: 8, star: 9, check: 10, warn: 11, coffee: 12, cake: 13, laptop: 14, mail: 15 };
+  const PXV = window.HeroArt ? HeroArt.VER : '1';
+  const fxList = [];
+  /* 월드 좌표(wx, wy)에 이펙트를 한 번 재생. anchor:'bottom' 이면 (wx,wy) 가 이펙트의 아래 중앙 */
+  function fx(name, wx, wy, o) {
+    const m = FXM[name];
+    if (!m || !E.fx) return;
+    const op = o || {};
+    const sc = op.scale || 2;
+    const w = m[0] * sc;
+    const h = m[1] * sc;
+    const el = document.createElement('div');
+    el.className = 'g-fxe';
+    el.style.width = `${w}px`;
+    el.style.height = `${h}px`;
+    el.style.backgroundImage = `url(assets/pixel/fx/${name}.png?v=${PXV})`;
+    el.style.backgroundSize = `${w * m[2]}px ${h}px`;
+    el.style.transform = `translate(${Math.round(wx - w / 2)}px,${Math.round(op.anchor === 'bottom' ? wy - h : wy - h / 2)}px)`;
+    E.fx.appendChild(el);
+    fxList.push({ el, w, n: m[2], t0: nowS(), dur: op.dur || 0.9, last: -1 });
+  }
+  function stepFx(now) {
+    for (let i = fxList.length - 1; i >= 0; i -= 1) {
+      const f = fxList[i];
+      const k = (now - f.t0) / f.dur;
+      if (k >= 1) { f.el.remove(); fxList.splice(i, 1); continue; }
+      const fr = Math.min(f.n - 1, Math.floor(k * f.n));
+      if (fr !== f.last) { f.last = fr; f.el.style.backgroundPositionX = `${-fr * f.w}px`; }
+    }
+  }
+  function fxAt(id, name, o) {
     const a = actors[id];
     if (!a) return;
-    const sx = cam.tx + a.pos[0] * cam.z;
-    const sy = cam.ty + (a.pos[1] - a.hgt * 0.55 * a.s) * cam.z;
-    ['✨', '⭐', '🎉', '✨', '💫', '🎊', '⭐', '✨'].forEach((ch, i) => {
-      const el = document.createElement('div');
-      el.className = 'g-conf';
-      el.textContent = ch;
-      el.style.left = `${sx}px`;
-      el.style.top = `${sy}px`;
-      const ang = (Math.PI * 2 * i) / 8 + rand(-0.3, 0.3);
-      el.style.setProperty('--dx', `${Math.cos(ang) * rand(50, 90)}px`);
-      el.style.setProperty('--dy', `${Math.sin(ang) * rand(40, 80) - 30}px`);
-      E.overlay.appendChild(el);
-      setTimeout(() => el.remove(), 1300);
-    });
+    const op = o || {};
+    fx(name, a.pos[0] + (op.dx || 0), a.pos[1] - (op.up != null ? a.hgt * op.up : 0), op);
+  }
+  /* 머리 옆에 뜨는 도트 이모트 */
+  function emote(id, name, ttl) {
+    const a = actors[id];
+    if (!a || !E.overlay || EMO[name] == null) return;
+    if (a.emo) a.emo.el.remove();
+    const idx = EMO[name];
+    const el = document.createElement('div');
+    el.className = 'g-emote';
+    el.style.backgroundImage = `url(assets/pixel/emotes.png?v=${PXV})`;
+    el.style.backgroundPosition = `${-(idx % 8) * 48}px ${-Math.floor(idx / 8) * 48}px`;
+    E.overlay.appendChild(el);
+    a.emo = { el, t0: nowS(), ttl: ttl || 1.8 };
+  }
+  function updateEmote(a, now) {
+    const e = a.emo;
+    if (!e) return;
+    if (now - e.t0 > e.ttl || !a.vis) { e.el.remove(); a.emo = null; return; }
+    const pop = Math.min(1, (now - e.t0) / 0.18);
+    e.el.style.transform = `translate3d(${(a.sx + (a.tagW || 90) / 2 + 6).toFixed(0)}px,${(a.ty2 - 8 - (pop < 1 ? 6 : 0)).toFixed(0)}px,0) translate(0,-100%)`;
+    e.el.style.opacity = now - e.t0 > e.ttl - 0.3 ? '.6' : '1';
+  }
+  function confetti(id) {
+    fxAt(id, 'confetti', { up: 0.7, scale: 1.4, dur: 1.1 });
   }
 
   /* =========================================================
@@ -660,7 +708,7 @@
   }
 
   /* 같은 소파·같은 자리에 겹치지 않게 비서마다 조금씩 비켜 선다 */
-  const DEF_OFF = { huhu: [0, 0], muse: [-16, 5], gemini: [16, -4], cue: [-30, 0], vooy: [30, 6], seunghu: [0, 0] };
+  const DEF_OFF = { huhu: [0, 0], muse: [-36, 10], gemini: [36, -8], cue: [-64, 2], vooy: [64, 12], seunghu: [0, 0] };
   function goTo(a, key, nodeName, dur, extra) {
     const ex = extra || {};
     const base = DEF_OFF[a.id] || [0, 0];
@@ -692,6 +740,13 @@
     a.nextSpeak = now + rand(1.2, 2.8);
     if (p.key === 'meeting' || p.key === 'quest') { /* 바로 한마디 */ }
     refreshTag(a);
+    if (a.id !== BOSS) {
+      const em = { coffee: 'coffee', chat: 'note', meeting: 'exclaim', summon: 'exclaim' }[p.key];
+      if (em) emote(a.id, em);
+      else if ((p.key === 'work' || p.key === 'build' || p.key === 'report') && Math.random() < 0.6) emote(a.id, 'laptop', 1.4);
+      else if (p.key === 'think' && Math.random() < 0.6) emote(a.id, 'bulb', 1.6);
+      if (p.key === 'meeting') fx('ring', a.pos[0], a.pos[1] + 2, { scale: 1.6, dur: 0.8, anchor: 'bottom' });
+    }
     if (p.key !== 'sleep' && p.key !== 'rest') logActivity(a, p.key);
   }
   const lastLogged = {};
@@ -763,6 +818,7 @@
     });
     nextMeetingAt = now + rand(150, 260);
     const boss = actors[BOSS];
+    fx('ring', boss.pos[0], boss.pos[1] + 2, { scale: 2.4, dur: 0.9, anchor: 'bottom' });
     setTimeout(() => say(boss, pick(SAY.seunghu.meeting)), 5500);
     logEvent('🗣️', `전원 회의 소집 — ${members.map((id) => charById(id).name).join(' · ')}`, initiator);
     return true;
@@ -778,7 +834,7 @@
     const b = actors[pick(cands)];
     const side = a.pos[0] < b.pos[0] ? -1 : 1;
     const until = now + rand(16, 24);
-    goTo(a, 'chat', b.at, 0, { off: [side * 44, 6], face: -side, until, partner: b.id });
+    goTo(a, 'chat', b.at, 0, { off: [side * 56, 6], face: -side, until, partner: b.id });
     a.chatWith = b.id;
     b.chatWith = a.id;
     b.chatUntil = until + 8;
@@ -814,7 +870,13 @@
         }
       }
       placeActor(a);
+      if (now > (a.dustAt || 0)) { a.dustAt = now + 0.26; fx('dust', a.pos[0] - a.face * 12, a.pos[1] + 2, { scale: 1, dur: 0.5, anchor: 'bottom' }); }
       return;
+    }
+    /* 일하는 중: 손끝에서 튀는 스파크 */
+    if (a.id !== BOSS && (a.act === 'work' || a.act === 'quest' || a.act === 'build' || a.act === 'report') && now > (a.sparkAt || 0)) {
+      a.sparkAt = now + rand(1.1, 2.2);
+      fx('spark', a.pos[0] + a.face * 22, a.pos[1] - a.hgt * 0.42, { scale: 1.5, dur: 0.7 });
     }
     /* 환호·지령 등 일시 포즈 */
     if (a.override && now > a.override.until) { setPose(a, a.override.back); a.override = null; }
@@ -828,6 +890,8 @@
         if (was === 'offline' && pr !== 'offline') {
           a.until = 0;
           say(a, pick(SAY[a.id].greet), { front: true });
+          fx('appear', a.pos[0], a.pos[1] + 2, { scale: 1.6, dur: 0.8, anchor: 'bottom' });
+          emote(a.id, 'exclaim');
           logEvent('🟢', `${charById(a.id).name}가 접속했어요`, a.id);
         }
         refreshTag(a);
@@ -878,8 +942,8 @@
     let key = a.act;
     if (key === 'quest') key = 'work';
     if (key === 'summon') key = 'greet';
-    if (g.energy < 25 && Math.random() < 0.5) key = 'tired';
-    if (a.act === 'sleep') key = 'sleep';
+    if (g.energy < 25 && Math.random() < 0.5) { key = 'tired'; emote(a.id, 'sweat', 1.6); }
+    if (a.act === 'sleep') { key = 'sleep'; emote(a.id, 'zzz', 2.2); }
     if (!SAY[a.id][key]) key = 'idle';
     say(a, lineFor(a, key));
   }
@@ -905,7 +969,7 @@
   }
   function addCoins(n, fromId) {
     G.coins = Math.max(0, G.coins + n);
-    if (fromId && n > 0) popup(fromId, `+${n}🪙`, 'coin');
+    if (fromId && n > 0) { popup(fromId, `+${n}`, 'coin'); fxAt(fromId, 'coin', { up: 1.15, scale: 1.4, dur: 0.8 }); }
     saveGame();
     renderTop();
   }
@@ -913,6 +977,10 @@
     const a = actors[id];
     const c = charById(id);
     if (a) {
+      fxAt(id, 'levelup', { anchor: 'bottom', scale: 1.6, dur: 1.2 });
+      fxAt(id, 'sig-' + id, { up: 0.5, scale: 0.9, dur: 1.1 });
+      fxAt(id, 'sparkle', { up: 1.05, scale: 1.2, dur: 0.9 });
+      emote(id, 'star', 2.4);
       confetti(id);
       a.override = { until: nowS() + 2.2, back: a.pose === 'cheer' ? 'idle' : a.pose };
       setPose(a, 'cheer');
@@ -959,6 +1027,8 @@
     setStat(id, 'mood', 9);
     addXp(id, 4);
     popup(id, '❤', 'heart');
+    fxAt(id, 'heart', { up: 1.0, scale: 1.1, dur: 1 });
+    emote(id, 'heart', 1.6);
     a.override = { until: nowS() + 1.8, back: a.pose === 'cheer' ? 'idle' : a.pose };
     setPose(a, 'cheer');
     say(a, pick(SAY[id].happy), { front: true });
@@ -976,7 +1046,10 @@
     setStat(id, 'energy', s.energy);
     setStat(id, 'mood', s.mood);
     addXp(id, s.xp);
-    popup(id, `${s.ico} 충전!`, 'heart');
+    popup(id, '충전!', 'heart');
+    fxAt(id, kind === 'coffee' ? 'steam' : 'heal', { up: 0.9, scale: 1.5, dur: 1 });
+    fxAt(id, 'heal', { up: 0.5, scale: 1.4, dur: 0.9 });
+    emote(id, kind === 'coffee' ? 'coffee' : 'cake', 1.8);
     say(a, pick(SAY[id].snack), { front: true });
     G.total.snacks += 1;
     missionTick('snack');
@@ -1026,6 +1099,7 @@
     a.queue.length = 0;
     goTo(a, 'quest', spot, rand(40, 58));
     say(a, pick(SAY[id].accept), { front: true });
+    emote(id, 'exclaim', 1.6);
     G.total.orders += 1;
     missionTick('order');
     logEvent('📣', `${c.name}에게 지령: ${text.length > 24 ? `${text.slice(0, 23)}…` : text}`, id);
@@ -1044,6 +1118,7 @@
     if (!o) return;
     delete orders[a.id];
     say(a, pick(SAY[a.id].done), { front: true });
+    emote(a.id, 'check', 2);
     addXp(a.id, 25);
     addCoins(20, a.id);
     setStat(a.id, 'mood', 5);
@@ -1090,6 +1165,7 @@
     if (!text) return;
     if (text.length > 84) text = `${text.slice(0, 83)}…`;
     say(a, text, { real: true, front: true, ttl: clamp(4 + text.length * 0.09, 4.5, 10) });
+    emote(id, 'mail', 2);
     logEvent('💬', `${charById(id).name}: ${text.length > 30 ? `${text.slice(0, 29)}…` : text}`, id);
   }
   function syncMessages() {
@@ -1237,7 +1313,7 @@
     Object.keys(actors).forEach((id) => {
       const a = actors[id];
       const sx = cam.tx + a.pos[0] * cam.z;
-      const sy = cam.ty + (a.pos[1] - a.hgt * 0.98 * a.s - 2) * cam.z;
+      const sy = cam.ty + (a.pos[1] - a.hgt * a.s + 2) * cam.z;
       const vis = sx > -40 && sx < vw + 40 && sy > 20 && sy < vh + 60;
       a.sx = sx;
       a.sy = sy;
@@ -1746,6 +1822,8 @@
         updateBubble(a, now);
       });
       updateOverlay();
+      stepFx(now);
+      Object.keys(actors).forEach((id) => updateEmote(actors[id], now));
 
       if (now > nextMeetingAt && nextMeetingAt > 0) startMeeting(now);
       if (director && !cardMode && now - cam.manualAt > 16 && now > tm.dir) {
@@ -1830,7 +1908,7 @@
   /* =========================================================
      정적 UI · 이벤트 · 부팅
      ========================================================= */
-  const ZL_ANCHOR = { boardroom: [250, 452], performance: [1235, 322], workshop: [545, 706], lounge: [1130, 632] };
+  const ZL_ANCHOR = { boardroom: [235, 272], performance: [1015, 262], workshop: [270, 706], lounge: [972, 572] };
   function buildStatic() {
     if (E.zl) return;
     E.zl = ZONES.filter((z) => z.id !== 'hall').map((z) => {
@@ -1896,7 +1974,8 @@
   function boot() {
     E.game = $('game');
     if (!E.game) return;
-    E.viewport = $('g-viewport'); E.world = $('g-world'); E.actors = $('g-actors'); E.overlay = $('g-overlay'); E.tint = $('g-tint');
+    E.viewport = $('g-viewport'); E.world = $('g-world'); E.actors = $('g-actors');
+    E.fx = document.createElement('div'); E.fx.className = 'g-fx'; E.world.appendChild(E.fx); E.overlay = $('g-overlay'); E.tint = $('g-tint');
     E.top = $('g-top'); E.zonebar = $('g-zonebar'); E.ticker = $('g-ticker'); E.dock = $('g-dock'); E.card = $('g-card');
     E.viewport.addEventListener('pointerdown', onPointerDown);
     E.viewport.addEventListener('pointermove', onPointerMove);

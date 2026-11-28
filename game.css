@@ -3,71 +3,73 @@
    캐릭터 스프라이트 애니메이션 + 게임 화면(HUD)
    ========================================================= */
 
-/* ---------------- 캐릭터 스프라이트 (이미지 한 장으로 동작 연출) ---------------- */
-.hero-art.is-sprite { position: relative; display: block; }
-.hero-art .h-body { position: absolute; inset: 0; display: block; transform-origin: 50% 100%; }
-.hero-art .h-img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; pointer-events: none; -webkit-user-drag: none; }
+/* ---------------- 도트 캐릭터 스프라이트 (회전·보간 없이 정수 픽셀 이동만) ---------------- */
+.hero-art.is-sprite { position: relative; display: block; image-rendering: pixelated; }
+.hero-art .h-body { position: absolute; inset: 0; display: block; }
+.hero-art .h-img { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; -webkit-user-drag: none; }
 .hero-art .h-shadow {
-  position: absolute; left: 50%; bottom: -5%; width: 86%; height: 12%; transform: translateX(-50%); border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(9, 30, 55, .45), rgba(9, 30, 55, .15) 60%, rgba(9, 30, 55, 0) 75%);
+  position: absolute; left: 50%; bottom: -5px; width: 82%; height: 12px; margin-left: -41%; border-radius: 50%;
+  background: rgba(10, 20, 44, .38);
 }
 .hero-art .h-holo { display: none; }
 
-/* 숨쉬기 (기본) */
-.hero-art.is-sprite .h-body { animation: hBreath 3.4s ease-in-out infinite; }
-@keyframes hBreath { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.02); } }
+/* 숨쉬기: 1.6초마다 도트 2칸 위로 */
+.hero-art.is-sprite .h-body { animation: pxBreath 1.6s steps(1) infinite; }
+@keyframes pxBreath { 0%, 55% { transform: translateY(0); } 56%, 100% { transform: translateY(-2px); } }
 
-/* 걷기 — 뒤뚱뒤뚱 */
-.hero-art.is-walk .h-body { animation: hWalk .46s ease-in-out infinite; }
-@keyframes hWalk {
-  0%, 50%, 100% { transform: translateY(0) rotate(0); }
-  25% { transform: translateY(-5%) rotate(-4deg); }
-  75% { transform: translateY(-5%) rotate(4deg); }
-}
-.hero-art.is-walk .h-shadow { animation: hShadow .23s ease-in-out infinite alternate; }
-@keyframes hShadow { to { transform: translateX(-50%) scale(.82); opacity: .7; } }
+/* 걷기: 도트 4칸씩 통통 */
+.hero-art.is-walk .h-body { animation: pxWalk .36s steps(1) infinite; }
+@keyframes pxWalk { 0% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.hero-art.is-walk .h-shadow { animation: pxShadow .36s steps(1) infinite; }
+@keyframes pxShadow { 0% { width: 82%; margin-left: -41%; } 50% { width: 66%; margin-left: -33%; } }
 
-/* 일하기 — 손앞 홀로그램 패널 + 작은 끄덕임 */
-.hero-art.is-work .h-body { animation: hWork 1.1s ease-in-out infinite; }
-@keyframes hWork { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(1.5%) rotate(-1.2deg); } 60% { transform: translateY(0) rotate(1deg); } }
+/* 일하기: 작게 끄덕끄덕 + 손앞 홀로 콘솔(도트 이펙트 스트립) */
+.hero-art.is-work .h-body { animation: pxWork .5s steps(1) infinite; }
+@keyframes pxWork { 0% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 .hero-art.is-work .h-holo {
-  display: block; position: absolute; left: 50%; bottom: 34%; width: 92%; height: 18%; transform: translateX(-50%) perspective(80px) rotateX(38deg);
-  border: 1.5px solid rgba(127, 233, 255, .95); border-radius: 6px;
-  background: linear-gradient(180deg, rgba(127, 233, 255, .5), rgba(43, 155, 224, .22));
-  box-shadow: 0 0 14px 2px rgba(56, 189, 248, .55); animation: hHolo 1.6s ease-in-out infinite; z-index: 2;
+  display: block; position: absolute; left: 50%; bottom: 12px; width: 72px; height: 47px; margin-left: -36px; z-index: 2;
+  background: url(assets/pixel/fx/holo.png) 0 0 / 432px 47px no-repeat; image-rendering: pixelated; animation: pxHolo 1.2s steps(6) infinite;
 }
-.hero-art .h-holo i { display: block; height: 2px; margin: 18% 12% 0; border-radius: 2px; background: rgba(230, 251, 255, .85); animation: hType 1.2s steps(4) infinite; }
-.hero-art .h-holo i:nth-child(2) { margin-top: 10%; width: 50%; animation-delay: -.4s; }
-.hero-art .h-holo i:nth-child(3) { margin-top: 10%; width: 64%; animation-delay: -.8s; }
-@keyframes hHolo { 0%, 100% { opacity: .95; } 50% { opacity: .65; } }
-@keyframes hType { 0% { transform: scaleX(.3); transform-origin: 0 50%; } 100% { transform: scaleX(1); transform-origin: 0 50%; } }
+@keyframes pxHolo { from { background-position: 0 0; } to { background-position: -432px 0; } }
 
-/* 대화 — 몸짓 */
-.hero-art.is-talk .h-body { animation: hTalk .7s ease-in-out infinite; }
-@keyframes hTalk { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(-2.5deg) translateY(-2%); } }
+/* 대화 */
+.hero-art.is-talk .h-body { animation: pxTalk .6s steps(1) infinite; }
+@keyframes pxTalk { 0% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
-/* 환호 — 점프 */
-.hero-art.is-cheer .h-body { animation: hJump .5s ease-out 3; }
-@keyframes hJump { 0%, 100% { transform: translateY(0) scale(1); } 15% { transform: translateY(0) scale(1.06, .92); } 45% { transform: translateY(-16%) scale(.96, 1.06); } }
+/* 환호: 점프 */
+.hero-art.is-cheer .h-body { animation: pxJump .6s steps(1) 3; }
+@keyframes pxJump {
+  0% { transform: translateY(0); } 16% { transform: translateY(-8px); } 33% { transform: translateY(-16px); } 50% { transform: translateY(-20px); }
+  66% { transform: translateY(-16px); } 83% { transform: translateY(-8px); } 100% { transform: translateY(0); }
+}
 
-/* 앉기 — 책상 뒤 의자(대장)만. 아래를 잘라내지 않고 서서히 흐려 책상 뒤에 앉은 것처럼 */
+/* 앉기(책상 뒤 의자) — 아래를 서서히 가림 */
 .hero-art.is-sit .h-body {
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0) 84%); mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, 0) 84%);
-  transform: translateY(10%); animation: hSitBreath 3.4s ease-in-out infinite;
+  -webkit-mask-image: linear-gradient(to bottom, #000 64%, rgba(0, 0, 0, 0) 86%); mask-image: linear-gradient(to bottom, #000 64%, rgba(0, 0, 0, 0) 86%);
+  transform: translateY(8px); animation: pxSit 1.8s steps(1) infinite;
 }
-@keyframes hSitBreath { 0%, 100% { transform: translateY(10%) scale(1); } 50% { transform: translateY(10%) scale(1.012, 1.02); } }
-.hero-art.is-sit .h-shadow { opacity: .35; }
-.hero-art.is-sit.is-work .h-holo { bottom: 30%; }
+@keyframes pxSit { 0%, 55% { transform: translateY(8px); } 56%, 100% { transform: translateY(6px); } }
+.hero-art.is-sit .h-shadow { opacity: .3; }
+.hero-art.is-sit.is-work .h-holo { bottom: 20px; }
 
-/* 잠자기 — 서서 꾸벅꾸벅: 고개를 떨구고 살짝 어둡게 */
-.hero-art.is-sleep .h-body { animation: hSleep 3.6s ease-in-out infinite; filter: brightness(.9) saturate(.85); }
-@keyframes hSleep { 0%, 100% { transform: rotate(5deg) translateY(1%); } 50% { transform: rotate(7deg) translateY(2%); } }
+/* 잠자기: 어둡게 + 느리게 끄덕 */
+.hero-art.is-sleep .h-body { animation: pxSleep 2.4s steps(1) infinite; filter: brightness(.82) saturate(.8); }
+@keyframes pxSleep { 0%, 50% { transform: translateY(2px); } 51%, 100% { transform: translateY(4px); } }
 
-/* 아바타용 얼굴 */
-img.hero-art.is-bust { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: inherit; pointer-events: none; -webkit-user-drag: none; }
+/* 아바타용 얼굴 도트 */
+img.hero-art.is-bust { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; border-radius: inherit; pointer-events: none; -webkit-user-drag: none; background: #b9cbe6; }
+
+/* 월드 이펙트 레이어 · 이모트 */
+.g-fx { position: absolute; inset: 0; pointer-events: none; z-index: 1500; }
+.g-fxe { position: absolute; left: 0; top: 0; background-repeat: no-repeat; image-rendering: pixelated; will-change: background-position; }
+.g-emote {
+  position: absolute; left: 0; top: 0; width: 48px; height: 48px; background-repeat: no-repeat; background-size: 384px 96px;
+  image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 3px 0 rgba(10, 20, 44, .45)); animation: pxPop .24s steps(3);
+}
+@keyframes pxPop { from { scale: .4; } to { scale: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-art *, .hero-art .h-body { animation: none !important; }
+  .hero-art *, .g-emote { animation: none !important; }
 }
 
 /* =========================================================
@@ -93,8 +95,8 @@ body.in-game .app-main { display: none !important; }
 }
 .g-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
 .g-viewport:active { cursor: grabbing; }
-.g-world { position: absolute; left: 0; top: 0; width: 1402px; height: 1122px; transform-origin: 0 0; will-change: transform; }
-.g-map { display: block; width: 1402px; height: 1122px; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.g-world { position: absolute; left: 0; top: 0; width: 1152px; height: 928px; transform-origin: 0 0; will-change: transform; }
+.g-map { display: block; width: 1152px; height: 928px; max-width: none; pointer-events: none; -webkit-user-drag: none; }
 .g-tint { position: absolute; inset: 0; pointer-events: none; transition: background 2s ease; }
 .g-actors { position: absolute; inset: 0; }
 .g-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -483,3 +485,151 @@ body.g-chat .cr-rooms { display: flex; }
 .ch-side { flex: 0 0 auto; display: grid; justify-items: end; gap: 6px; font-size: 11px; color: #94a3b8; }
 .ch-side .unread { position: static; }
 .ch-hint { margin: 12px 4px 0; font-size: 11.5px; color: #8592a6; line-height: 1.55; }
+
+/* =========================================================
+   도트 스킨 — 폰트 · 각진 창 · 버튼 · 말풍선
+   (게임 화면 · 시트 · 채팅 오버레이 · 토스트에 적용)
+   ========================================================= */
+@font-face { font-family: "Galmuri11"; src: url(assets/fonts/Galmuri11.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Galmuri11"; src: url(assets/fonts/Galmuri11-Bold.woff2) format("woff2"); font-weight: 600 900; font-display: swap; }
+:root {
+  --font: "Galmuri11", "Galmuri9", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --ink: #141c33;
+  --win: #f1f5fc;
+  --win-2: #dfe8f7;
+  --win-sh: #aebdd9;
+  --px-blue: #2f6fe0;
+  --px-gold: #f5b82e;
+}
+body, button, input, select, textarea { letter-spacing: 0; }
+.game, .sheet, #chat-room, .toast-wrap, .viewer { image-rendering: auto; }
+
+/* 모서리를 전부 각지게 (원형 점만 예외) */
+.game *, .sheet *, #chat-room *, .toast, .viewer * { border-radius: 0 !important; }
+.g-tag .pd, .gd-dot, .gr-av i, .cm-av i, .cw i, .ch-stack i, .oc i, .g-sync i, .gc-pres i, .lp-dot, .g-live, .g-ring, .h-shadow, .pill::before, .cm-av, .cm-av-in { border-radius: 50% !important; }
+
+/* 공통 도트 창: 2중 외곽선 + 안쪽 하이라이트/그림자 */
+.px-win, .g-card, .sheet, .g-actions, .g-ticker, .g-boss, .g-coins, .g-clock, .g-sync, .g-menu, .gz-chip, .toast, .gc-btns button, .g-actions button,
+.primary-btn, .ghost-btn, .quick, .seg, .action-item, .pick-item, .field input, .field select, .field textarea, .memo-search {
+  box-shadow: none;
+}
+.g-boss, .g-coins, .g-clock, .g-sync, .g-menu, .gz-chip, .g-ticker, .g-actions, .g-card, .sheet, .toast {
+  background: var(--win); color: var(--ink); border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px #fff, inset -3px -3px 0 2px var(--win-sh), 3px 3px 0 0 rgba(10, 20, 44, .35);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.g-coins { background: #fff2c7; color: #6b4300; box-shadow: inset 0 0 0 2px #fff9e2, inset -3px -3px 0 2px #e9c56a, 3px 3px 0 0 rgba(10, 20, 44, .35); }
+.g-ticker { background: var(--ink); color: #eaf1ff; box-shadow: inset 0 0 0 2px #31446f, 3px 3px 0 0 rgba(10, 20, 44, .35); }
+.g-ticker .tk-txt { font-weight: 500; }
+.toast { background: var(--ink); color: #fff; box-shadow: inset 0 0 0 2px #46598b, 3px 3px 0 0 rgba(10, 20, 44, .4); }
+.toast.is-error { background: #7f1d2b; }
+.g-top { background: linear-gradient(180deg, rgba(8, 16, 36, .7), rgba(8, 16, 36, 0)); }
+.g-boss-av { border: 2px solid var(--ink); background: #b9cbe6; }
+.g-boss-av img { width: 100%; height: 100%; object-fit: cover; }
+.g-xp { height: 7px; background: #fff; border: 2px solid var(--ink); }
+.g-xp i { background: repeating-linear-gradient(90deg, #4aa3ff 0 4px, #2f6fe0 4px 8px); }
+.gz-chip { height: 34px; padding: 0 10px; font-weight: 700; }
+.gz-chip em { background: #fff; border: 2px solid var(--ink); color: #3d4a6b; min-width: 22px; height: 20px; line-height: 16px; }
+.gz-chip em.has { background: #3ecf6c; color: var(--ink); }
+.gz-chip.g-cam.is-on { background: var(--px-blue); color: #fff; box-shadow: inset 0 0 0 2px #7fb0ff, 3px 3px 0 0 rgba(10, 20, 44, .35); }
+.gz-chip.is-team { background: #ece5ff; }
+.g-sync.is-live { color: #0a6b34; }
+.g-menu { font-size: 14px; }
+
+/* 하단 메뉴 · 버튼 */
+.g-actions { padding: 6px; gap: 6px; }
+.g-actions button { background: var(--win-2); color: var(--ink); border: 2px solid var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px #fff, inset 0 -3px 0 0 var(--win-sh); }
+.g-actions button:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px #fff; background: #cfdcf2; }
+.g-actions button span { font-size: 18px; }
+.g-bdg { background: #e5484d; color: #fff; border: 2px solid var(--ink); box-shadow: none; min-width: 20px; height: 20px; line-height: 16px; }
+.gc-btns button { background: #dbe8ff; color: var(--ink); border: 2px solid var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px #fff, inset 0 -3px 0 0 #9db6e6; }
+.gc-btns button[data-act="order"] { background: var(--px-blue); color: #fff; box-shadow: inset 0 0 0 1px #8bb8ff, inset 0 -3px 0 0 #1b4aa8; }
+.gc-btns button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 1px #fff; }
+.primary-btn { background: var(--px-blue); color: #fff; border: 3px solid var(--ink); font-weight: 800; box-shadow: inset 0 0 0 2px #8bb8ff, inset 0 -4px 0 0 #1b4aa8; }
+.primary-btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #8bb8ff; }
+.ghost-btn, .quick { background: var(--win-2); color: var(--ink); border: 2px solid var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px #fff, inset 0 -3px 0 0 var(--win-sh); }
+.gc-checkin { border: 2px dashed var(--ink); background: #fff; }
+
+/* 하단 비서 아이콘 */
+.gd-hero { background: var(--win); border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px #fff, 3px 3px 0 0 rgba(10, 20, 44, .35); outline: 0; }
+.gd-hero.is-online { border-color: #1c8a45; box-shadow: inset 0 0 0 2px #b9f2cb, 3px 3px 0 0 rgba(10, 20, 44, .35); }
+.gd-hero.is-away { border-color: #b97a08; box-shadow: inset 0 0 0 2px #ffe2a1, 3px 3px 0 0 rgba(10, 20, 44, .35); }
+.gd-hero.is-offline { border-color: #5f6b85; }
+.gd-hero.is-sel { transform: translateY(-4px); box-shadow: 0 0 0 3px #fff, 3px 3px 0 3px rgba(10, 20, 44, .4); }
+.gd-av { background: #b9cbe6; }
+.gd-av img { width: 100%; height: 100%; object-fit: cover; }
+.gd-dot { border: 2px solid var(--ink); }
+.gd-lv { background: var(--ink); border: 2px solid #fff; border-radius: 0 !important; }
+
+/* 이름표 */
+.g-tag { background: var(--ink); color: #fff; border: 2px solid var(--c, #fff); box-shadow: 2px 2px 0 0 rgba(10, 20, 44, .4); font-weight: 700; }
+.g-tag .lv { color: #ffd45a; }
+.g-tag.is-sel { background: var(--c, #2f6fe0); color: #fff; border-color: #fff; }
+.g-tag.is-sel .lv { color: #fff; }
+.g-zl { background: var(--ink); color: #eaf1ff; border: 2px solid #8aa4d8; box-shadow: 2px 2px 0 0 rgba(10, 20, 44, .4); font-weight: 700; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.g-zl em { background: #3ecf6c; color: var(--ink); border: 2px solid var(--ink); }
+
+/* 말풍선: 두꺼운 도트 외곽선 + 사각 꼬리 */
+.g-bub {
+  background: #fffdf4; color: var(--ink); border: 0; padding: 8px 11px; font-size: 12px; font-weight: 500; line-height: 1.5;
+  box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px var(--c, #2f6fe0), 4px 4px 0 3px rgba(10, 20, 44, .3);
+}
+.g-bub.is-real { background: #e4f1ff; }
+.g-live { background: var(--px-blue); color: #fff; border: 2px solid var(--ink); top: -13px; left: 8px; font-size: 9px; line-height: 12px; padding: 0 5px; }
+.g-tail {
+  bottom: -9px; width: 10px; height: 10px; background: inherit; border: 0; transform: translateX(-50%) rotate(0);
+  box-shadow: 3px 3px 0 0 var(--ink), 0 3px 0 0 var(--ink), 3px 0 0 0 var(--ink); clip-path: none;
+}
+.g-pop { font-weight: 900; font-size: 14px; letter-spacing: 0; text-shadow: 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff, 2px 2px 0 var(--ink); }
+.g-pop.coin { color: #b45309; }
+.g-ring { border-color: #fff; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px #4aa3ff; border-width: 3px; }
+
+/* 카드 · 시트 */
+.g-card { padding: 12px 14px 14px; max-height: min(54vh, 460px); }
+.gc-av { border: 3px solid var(--ink); background: #b9cbe6; box-shadow: none; }
+.gc-av img { width: 100%; height: 100%; object-fit: cover; }
+.gc-id h3 em { background: var(--px-gold); color: var(--ink); border: 2px solid var(--ink); font-weight: 800; padding: 0 6px; }
+.gc-x, .detail-close, .sheet-close, .cr-icon-btn { background: var(--win-2); border: 2px solid var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px #fff, inset 0 -2px 0 0 var(--win-sh); }
+.gc-pres { border: 2px solid var(--ink); font-weight: 700; }
+.gc-now { background: #fff; border: 2px solid var(--ink); }
+.gb { height: 10px; background: #fff; border: 2px solid var(--ink); }
+.gb i { background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .28) 0 2px, transparent 2px 6px); background-color: var(--gb, #2f6fe0); }
+.gb.xp i { --gb: #2f8bff; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .3) 0 2px, transparent 2px 6px); }
+.gb.en i { --gb: #36c26a; }
+.gb.low i { --gb: #e5484d; }
+.gb.st i { --gb: #8a5df0; }
+.gs { background: #ece5ff; border: 2px solid var(--ink); }
+.gc-hearts { color: #cfd6e6; }
+.gc-hearts .on { color: #e8344f; }
+.sheet { background: var(--win); border-width: 3px; }
+.sheet-grip { background: var(--ink); height: 4px; }
+.sheet-emoji { background: #fff; border: 2px solid var(--ink); box-shadow: none; }
+.sheet-quote, .mission-list li, .qr, .ch-row, .zone-who li, .help-list li, .gr-row, .action-list, .pick-list, .field input, .field select, .field textarea, .memo-search, .seg, .link-panel, .lp-item {
+  background: #fff; border: 2px solid var(--ink);
+}
+.gr-row { background: #f7faff; }
+.action-item, .pick-item { border-top: 2px solid var(--ink); background: #fff; }
+.action-item:first-child, .pick-item:first-child { border-top: 0; }
+.seg-btn.is-active { background: var(--px-blue); color: #fff; box-shadow: none; }
+.gr-av img, .gd-av img, .oc-av img, .cw-av img, .lg-av img, .ch-stack img, .cm-av-in img, .recent-av img, .av img, .mp-av img, .pick-av img, .owner-av img { image-rendering: pixelated; }
+
+/* 채팅 (오버레이 · 서류함) — 말풍선·입력창도 각지게 */
+#chat-room { border: 3px solid var(--ink); }
+.cr-head, .cr-rooms, .cr-members, .composer { border-color: var(--ink); background: var(--win); }
+.cr-chip, .cm-one, .cm-convene, .mention-chip { border: 2px solid var(--ink); box-shadow: inset 0 0 0 1px #fff, inset 0 -2px 0 0 var(--win-sh); }
+.cr-chip.is-active { background: var(--ink); color: #fff; box-shadow: none; }
+.cm-convene { background: var(--px-gold); color: var(--ink); box-shadow: inset 0 0 0 1px #ffe9a8, inset 0 -3px 0 0 #b9801a; }
+.bubble { border: 2px solid var(--ink); box-shadow: 2px 2px 0 0 rgba(10, 20, 44, .25); }
+.msg.is-own .bubble { background: var(--px-blue); color: #fff; }
+.cmp-field { background: #fff; border: 2px solid var(--ink); }
+.cmp-field:focus-within { border-color: var(--px-blue); }
+.cmp-plus, .cmp-send { border: 2px solid var(--ink); }
+.cmp-send { background: var(--px-blue); box-shadow: inset 0 -3px 0 0 #1b4aa8; }
+.cmp-send:disabled { background: #b8c4dc; box-shadow: none; }
+.av, .msg-av .av { border: 2px solid var(--ink); }
+
+/* 월드 이미지 */
+.g-map { image-rendering: pixelated; image-rendering: crisp-edges; }
+.g-world.is-smooth .g-map { image-rendering: auto; }
+
+.gb.xp i, .gb.en i, .gb.low i, .gb.st i, .gb i { background-color: var(--gb, #2f6fe0); }
