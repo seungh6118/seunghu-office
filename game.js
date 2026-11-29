@@ -1463,7 +1463,7 @@
         <button class="gc-x" type="button" data-card-close aria-label="닫기">✕</button></div>
         <div class="gc-bars"><div class="gc-row"><label>지휘 경험</label>${bar('xp', (bl.into / bl.need) * 100)}<span>${bl.into}/${bl.need}</span></div>
         <div class="gc-row"><label>코인</label><b class="gc-coin"><span class="px-ico is-s" data-i="7" aria-hidden="true"></span> ${G.coins}</b><span>미션 ${m.done.length}/${MISSIONS.length}</span></div></div>
-        <div class="gc-btns"><button type="button" data-act="meeting">🗣️ 전원 회의 소집</button><button type="button" data-act="quests">📋 퀘스트</button><button type="button" data-act="order">📣 지령</button></div>`;
+        <div class="gc-btns"><button type="button" data-act="meeting">🗣️ 전원 회의 소집</button><button type="button" data-act="quests">🎯 미션</button><button type="button" data-act="docs">📁 자료실</button><button type="button" data-act="order">📣 지령</button></div>`;
     }
     const g = G.heroes[id];
     const L = levelOf(g.xp);
@@ -1481,6 +1481,7 @@
       <button class="gc-x" type="button" data-card-close aria-label="닫기">✕</button></div>
       <div class="gc-pres ${PRES[p.key].cls}"><i></i>${esc(presText(id))}</div>
       <div class="gc-now"><span class="k">지금</span><div><b>${cur}</b>${o ? `<p>📜 지령: ${esc(o.text)}</p>` : (taskOf(id) ? `<p>「${esc(taskOf(id))}」</p>` : '')}<p class="loc">📍 ${esc(locName(id))}</p></div></div>
+      ${window.Missions ? window.Missions.heroHtml(id) : ''}
       <div class="gc-bars">
         <div class="gc-row"><label>경험치</label>${bar('xp', (L.into / L.need) * 100)}<span>${L.into}/${L.need}</span></div>
         <div class="gc-row"><label>애정도</label><span class="gc-hearts">${hearts(g.mood)}</span><span>${Math.round(g.mood)}</span></div>
@@ -1655,6 +1656,7 @@
           <span class="gb st"><i style="width:${pct}%"></i></span></span>
         <span class="qr-r">${b === 'done' ? '✔' : `${pct}%`}</span></button>`;
     }).join('') || '<p class="gr-empty">진행 중인 퀘스트가 없어요.</p>';
+    if (window.Missions) { window.Missions.board({ daily: missionHtml }); return; }
     openSheet({
       emoji: '📋', title: '퀘스트 보드', sub: '완료하면 담당 비서가 +60 XP · +50🪙',
       html: `<h4 class="sh-h">오늘의 미션</h4><ul class="mission-list">${missionHtml}</ul>
@@ -1911,8 +1913,20 @@
     presence,
     convene: () => startMeeting(nowS(), BOSS),
     cam: () => ({ z: cam.z, tx: cam.tx, ty: cam.ty, zmin: cam.zmin }),
+    order: (id) => orderSheet(id),
     zoomTo: (id, z) => { const a = actors[id]; if (a) { cam.follow = null; focusOn(a.pos[0], a.pos[1] - 60, { z, instant: true }); } }
   };
+
+  /* 비서가 자료실에 새 자료를 올리면: 일지 + 말풍선 + 이모트 */
+  document.addEventListener('tower:newdoc', (e) => {
+    const docs = (e.detail && e.detail.docs) || [];
+    docs.slice(0, 2).forEach((d) => {
+      const id = d.authorId && actors[d.authorId] ? d.authorId : null;
+      logEvent('📁', `${id ? charById(id).name : (d.author || '비서')}: 자료실에 「${d.title.length > 18 ? `${d.title.slice(0, 17)}…` : d.title}」 등록`, id || '');
+      if (id && actors[id]) { say(actors[id], '자료실에 보고서 올렸어요! 📁', { front: true }); emote(id, 'check', 2); }
+    });
+  });
+  document.addEventListener('tower:docs', () => { if (window.Archive) window.Archive.renderBadge(); });
 
   /* =========================================================
      정적 UI · 이벤트 · 부팅
@@ -1952,6 +1966,8 @@
     if (co) { openChatFromGame(co.dataset.chatOpen); return; }
     const zo = t.closest('[data-zone-open]');
     if (zo) { if (typeof openZoneSheet === 'function') openZoneSheet(zo.dataset.zoneOpen); return; }
+    const mo = t.closest('[data-ms-open]');
+    if (mo && window.Missions) { window.Missions.open(mo.dataset.msOpen); return; }
     if (t.closest('[data-boss]')) { selectHero(BOSS, true); return; }
     if (t.closest('[data-menu]')) { menuSheet(); return; }
     if (t.closest('[data-sync]')) { if (typeof loadState === 'function') loadState({ manual: true }); return; }
@@ -1966,12 +1982,14 @@
       else if (k === 'order') orderSheet(id);
       else if (k === 'meeting') callMeeting();
       else if (k === 'quests') questSheet();
+      else if (k === 'docs') { if (window.Archive) window.Archive.open(); }
       return;
     }
     const nav = t.closest('[data-g]');
     if (nav) {
       const k = nav.dataset.g;
       if (k === 'quests') questSheet();
+      else if (k === 'docs') { if (window.Archive) window.Archive.open(); }
       else if (k === 'order') orderSheet(null);
       else if (k === 'chat') chatHubSheet();
       else if (k === 'teams') teamsSheet();

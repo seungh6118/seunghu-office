@@ -317,6 +317,10 @@ function parseContent(raw) {
 
 function previewText(raw) {
   const p = parseContent(raw);
+  if (window.Archive && p.text) {
+    const clean = Archive.stripRefs(p.text);
+    if (clean !== p.text) return clean ? `📁 ${clean.replace(/\s+/g, ' ')}` : '📁 자료실에 새 자료를 공유했어요';
+  }
   if (p.text) return p.text.replace(/\s+/g, ' ');
   const a = p.attachments[0];
   if (!a) return p.quote ? '답장' : '';
@@ -1104,7 +1108,8 @@ function bubbleHtml(m) {
     inner += `<div class="b-quote">${who ? `<b>${esc(who)}</b>` : ''}<span>${esc(what)}</span></div>`;
   }
   inner += attachmentsHtml(p.attachments, m);
-  if (p.text) inner += `<p class="b-text">${richText(p.text, q)}</p>`;
+  if (window.Archive && (p.text || '').trim()) inner += Archive.bubbleBody(m.id, p.text, (t) => richText(t, q));
+  else if (p.text) inner += `<p class="b-text">${richText(p.text, q)}</p>`;
   if (m.source === 'inflight' && m.status === 'sending' && m.hasFiles) {
     inner += `<div class="up-progress"><span style="width:${Math.round((m.progress || 0) * 100)}%"></span></div>`;
   }
@@ -1893,6 +1898,7 @@ function openMsgActions(mid) {
   const actions = [
     { id: 'reply', ico: '↩︎', label: '답장' },
     p.text ? { id: 'copy', ico: '⧉', label: '복사' } : null,
+    p.text && window.Archive ? { id: 'archive', ico: '📁', label: '자료실에 저장' } : null,
     m.room && m.room !== activeRoom && activeRoom === 'all' ? { id: 'goto', ico: '→', label: `${roomById(m.room).name}으로 가기` } : null,
     canDelete ? { id: 'delete', ico: '🗑', label: '삭제', danger: true } : null
   ].filter(Boolean);
@@ -1914,6 +1920,8 @@ function openMsgActions(mid) {
         replyTo = { name: authorName(m), snippet: snippet || '첨부' };
         renderComposerBars();
         focusInput();
+      } else if (act === 'archive') {
+        Archive.saveFromText(m.text, authorName(m), m.room);
       } else if (act === 'copy') {
         closeSheet();
         try {
@@ -2046,6 +2054,9 @@ function openSheet(opts) {
   if (!el.sheet.contains(document.activeElement)) sheetLastFocus = document.activeElement;
   zoneOpenId = o.zone || null;
   el.sheet.classList.toggle('is-zone', !!o.zone);
+  el.sheet.classList.toggle('is-doc', !!o.doc);
+  const oldPlus = el.sheet.querySelector('.doc-plus');
+  if (oldPlus) oldPlus.remove();
   el.sheetEmoji.textContent = o.emoji || '';
   el.sheetEmoji.hidden = !o.emoji;
   el.sheetTitle.textContent = o.title || '';
@@ -2403,8 +2414,8 @@ function openTaskSheet(id) {
         <input name="progress" type="range" min="0" max="100" step="5" value="${Number(cur.progress) || 0}" /></label>
       <label class="field"><span>맡는 비서</span>
         <select name="owner">${owners.map((o) => `<option ${o === cur.owner ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
-      <label class="field"><span>다음 할 일 · 메모 <em>(선택)</em></span>
-        <textarea name="detail" rows="3" maxlength="400" placeholder="예: 목요일 저녁 9시 전까지 초안">${esc(detailVal)}</textarea></label>
+      <label class="field"><span>목표 · 메모 <em>(목표는 한 줄에 <code>- [ ] 할 일</code> — 미션창에서 체크해요)</em></span>
+        <textarea name="detail" rows="5" maxlength="1200" placeholder="- [ ] 가격 3곳 비교&#10;- [ ] 초안 작성&#10;- [ ] 대장님 검토&#10;메모는 그냥 적으면 돼요">${esc(detailVal)}</textarea></label>
       <label class="field"><span>링크 <em>(선택)</em></span>
         <input name="link" type="url" inputmode="url" value="${esc(cur.link || '')}" placeholder="https://" /></label>
       <label class="check-row"><input type="checkbox" name="share" ${isNew ? 'checked' : ''} /> <span>회의실에 알리기 (맡은 비서를 @멘션)</span></label>
@@ -2463,7 +2474,7 @@ function openTaskSheet(id) {
   });
 }
 
-async function saveTask(row, prev) {
+async function saveTask(row, prev, quiet) {
   if (sb.ok) {
     try {
       const rows = prev && (prev.source === 'seed' || prev.source === 'supabase')
@@ -2472,7 +2483,7 @@ async function saveTask(row, prev) {
       const saved = Array.isArray(rows) && rows[0] ? rows[0] : Object.assign({ updated_at: new Date().toISOString() }, row);
       sb.tasks = (sb.tasks || []).filter((t) => String(t.id) !== String(saved.id));
       sb.tasks.unshift(saved);
-      toast(prev ? '작업을 저장했어요' : '작업실에 추가했어요');
+      if (!quiet) toast(prev ? '작업을 저장했어요' : '작업실에 추가했어요');
       renderProjects();
       return true;
     } catch (err) {
@@ -2558,6 +2569,15 @@ function renderLinkPanel() {
       text: sb.storage === true ? `${SUPABASE.bucket} 버킷 사용 중` : sb.storage === false
         ? `버킷 없음 · ${fmtSize(INLINE_MAX)} 이하만 본문에 내장` : '첫 첨부 때 확인'
     },
+    (() => {
+      const st = window.Archive ? Archive.status() : { table: null, count: 0 };
+      return {
+        on: st.table === true,
+        warn: st.table !== true,
+        title: '자료실 저장소',
+        text: st.table === true ? `office_docs 연결 · 자료 ${st.count}건` : st.table === false ? 'office_docs 테이블 없음 — 자료실에서 SQL 복사' : '확인 중'
+      };
+    })(),
     {
       on: true,
       title: '데이터',
@@ -2572,7 +2592,7 @@ function renderLinkPanel() {
       </div>`).join('')}
     </div>
     <div class="lp-foot">
-      <span>외부 에이전트는 <code>office_messages</code> · <code>office_tasks</code> · <code>office_memos</code> · <code>office_agents</code> 에 쓰면 바로 보여요.</span>
+      <span>외부 에이전트는 <code>office_messages</code> · <code>office_tasks</code> · <code>office_memos</code> · <code>office_agents</code> · <code>office_docs</code> 에 쓰면 바로 보여요.</span>
       <a class="text-btn" href="https://github.com/seungh6118/seunghu-office/blob/main/AGENT_SYNC.md" target="_blank" rel="noopener">연동 가이드 ↗</a>
     </div>`;
 }
@@ -2953,6 +2973,25 @@ el.msgList.addEventListener('click', (e) => {
   if (pressFired) { pressFired = false; e.preventDefault(); return; }
   const img = e.target.closest('[data-view-src]');
   if (img) { openViewer(img.dataset.viewSrc, img.dataset.viewName); return; }
+  const docOpen = e.target.closest('[data-doc-open]');
+  if (docOpen && window.Archive) { Archive.openDoc(docOpen.dataset.docOpen); return; }
+  const fold = e.target.closest('[data-fold]');
+  if (fold && window.Archive) {
+    const box = fold.closest('.bubble');
+    Archive.toggleFold(fold.dataset.fold);
+    if (box) {
+      const open = box.querySelector('.b-fold');
+      if (open) open.classList.toggle('is-open');
+      fold.textContent = open && open.classList.contains('is-open') ? '접기 ▲' : '더 보기 ▼';
+    }
+    return;
+  }
+  const docSave = e.target.closest('[data-doc-save]');
+  if (docSave && window.Archive) {
+    const mm = findMessage(docSave.dataset.docSave);
+    if (mm) Archive.saveFromText(mm.text, authorName(mm), mm.room);
+    return;
+  }
   const retry = e.target.closest('[data-retry]');
   if (retry) {
     const tmp = inflight.find((m) => m.id === retry.dataset.retry);

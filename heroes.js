@@ -16,7 +16,7 @@
   /* 칸 크기(도트)와 동작별 프레임 수 */
   const META = {"huhu":{"w":54,"h":49,"walk":4,"work":2,"cheer":2,"sleep":2},"muse":{"w":51,"h":49,"walk":4,"work":2,"cheer":2,"sleep":2},"cue":{"w":62,"h":49,"walk":4,"work":2,"cheer":2,"sleep":2},"gemini":{"w":44,"h":49,"walk":4,"work":2,"cheer":2,"sleep":2},"vooy":{"w":48,"h":47,"walk":4,"work":2,"cheer":2,"sleep":2},"seunghu":{"w":39,"h":47,"walk":4,"work":2,"cheer":4,"sleep":2}};
   const PX = 2;                          /* 월드에서 도트 한 칸 = 화면 2px (정수 배율 → 뭉개지지 않음) */
-  const VER = '20261128-px4';
+  const VER = '20261129-ar1';
   const FACE = { huhu: 1, muse: 1, cue: 1, gemini: 1, vooy: 1, seunghu: 1 };
 
   const base = (id) => `assets/pixel/hero-${id}`;
