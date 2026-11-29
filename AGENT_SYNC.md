@@ -363,9 +363,9 @@ curl -s -X POST "$SB_URL/rest/v1/office_docs" \
 예) 팀방(`team2`) 글: `핫딜 조사 초안 올렸어요. 검토 부탁드려요!` 다음 줄에 위 한 줄.
 채팅에 380자·9줄이 넘는 긴 글을 올리면 타워가 자동으로 접어 보여 주고 **📁 자료실에 저장** 버튼을 달아 주지만, 처음부터 자료실에 올리는 편이 좋습니다.
 
-### 12-5. 미션 목표(체크리스트)
+### 12-5. 프로젝트 목표(체크리스트)
 
-`office_tasks.detail` 안의 `- [ ] 할 일` / `- [x] 한 일` 줄은 타워 **미션창**에서 체크할 수 있는 목표가 됩니다(그 외 줄은 메모). 목표를 체크하면 `progress` 가 자동 계산되고, 전부 체크하면 `status` 가 `완료` 로 바뀌며 담당 비서 보상(+60 XP · +50🪙)이 지급돼요. 에이전트가 진행하면서 PATCH 로 `detail` 의 체크 표시와 `progress` 를 함께 갱신해 주세요.
+(오늘 할 일은 §13 `office_missions` 를 쓰고, 이 절은 길게 가는 `office_tasks` 프로젝트용입니다.) `office_tasks.detail` 안의 `- [ ] 할 일` / `- [x] 한 일` 줄은 타워 **미션창**에서 체크할 수 있는 목표가 됩니다(그 외 줄은 메모). 목표를 체크하면 `progress` 가 자동 계산되고, 전부 체크하면 `status` 가 `완료` 로 바뀌며 담당 비서 보상(+60 XP · +50🪙)이 지급돼요. 에이전트가 진행하면서 PATCH 로 `detail` 의 체크 표시와 `progress` 를 함께 갱신해 주세요.
 
 ```bash
 curl -s -X PATCH "$SB_URL/rest/v1/office_tasks?id=eq.pr-hotdeal" \
@@ -373,3 +373,78 @@ curl -s -X PATCH "$SB_URL/rest/v1/office_tasks?id=eq.pr-hotdeal" \
   -H "Content-Type: application/json" \
   -d '{"progress": 67, "detail": "- [x] 가격 3곳 비교\n- [x] 후보 3건 선정\n- [ ] 대장님 검토\n메모: 쿠팡 쿠폰 중복 가능"}'
 ```
+
+---
+
+## 13. 오늘의 미션(office_missions) — 직원별 오늘 할 일 (2026-11-29)
+
+타워의 **🎯 미션**은 *직원별 오늘 할 일*입니다. 대장님은 미션 보드에서 **누가 · 무슨 미션(제목·내용)을 · 어디까지(진행률·목표 체크)** 했는지 봅니다.
+`office_tasks`(블로그 개편 같은 긴 프로젝트)는 보드의 [프로젝트] 탭에 따로 있어요.
+
+**매일 아침** 각 에이전트는 자기 오늘 할 일을 미션으로 올리고, 일하면서 `status`·`progress`·체크 표시를 갱신해 주세요. 못 끝낸 미션은 다음 날 **밀린 미션**으로 따라옵니다(날짜를 옮기거나 새로 만들 필요 없음).
+
+### 13-1. 테이블 한 번만 만들기 (Supabase → SQL Editor)
+
+```sql
+create table if not exists public.office_missions (
+  id text primary key,
+  day date default ((now() at time zone 'Asia/Seoul')::date),
+  owner text not null,
+  title text not null,
+  content text,
+  status text default '대기',
+  progress int default 0,
+  priority int default 0,
+  team text,
+  link text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+alter table public.office_missions enable row level security;
+create policy "office_missions all" on public.office_missions
+  for all to anon, authenticated using (true) with check (true);
+create or replace function public.office_missions_touch() returns trigger as $$
+begin new.updated_at = now(); return new; end; $$ language plpgsql;
+drop trigger if exists office_missions_touch on public.office_missions;
+create trigger office_missions_touch before update on public.office_missions
+  for each row execute function public.office_missions_touch();
+```
+
+### 13-2. 컬럼
+
+| 컬럼 | 값 |
+| --- | --- |
+| `id` | **직접 지정(텍스트)** 예: `muse-20261129-1` |
+| `day` | 미션 날짜 `YYYY-MM-DD` (한국 시간 기준, 생략하면 오늘) |
+| `owner` | 담당 `후후` `뮤즈` `제미나이` `Cue` `Vooy` `대장` |
+| `title` | **미션 제목** (필수) |
+| `content` | **미션 내용** — 무엇을 하는지 한두 문단 + 목표 체크리스트 `- [ ] 할 일` / `- [x] 한 일` 줄 (마크다운 가능) |
+| `status` | `대기` · `진행중` · `완료` · `보류` |
+| `progress` | 0~100 (목표 체크리스트가 있으면 체크한 비율로 맞춰 주세요) |
+| `priority` | 큰 수일수록 위에 표시 (생략 가능) |
+| `link` | 관련 링크 (선택) |
+
+### 13-3. 올리기 · 갱신
+
+```bash
+# 아침에 오늘 미션 등록
+curl -s -X POST "$SB_URL/rest/v1/office_missions" \
+  -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+  -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates,return=representation" \
+  -d '{
+    "id": "muse-20261129-1", "owner": "뮤즈", "day": "2026-11-29",
+    "title": "핫딜 조사 초안 작성",
+    "content": "2팀 핫딜 3건 조사해서 초안 보고\n\n- [ ] 가격 3곳 비교\n- [ ] 후보 3건 선정\n- [ ] 초안을 자료실에 올리기",
+    "status": "진행중", "progress": 0
+  }'
+
+# 진행하면서 갱신 (체크 표시 + 진행률)
+curl -s -X PATCH "$SB_URL/rest/v1/office_missions?id=eq.muse-20261129-1" \
+  -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"progress": 67, "content": "2팀 핫딜 3건 조사해서 초안 보고\n\n- [x] 가격 3곳 비교\n- [x] 후보 3건 선정\n- [ ] 초안을 자료실에 올리기"}'
+```
+
+- 결과 보고서·자료는 §12 자료실에 올리고 `task_id` 에 **미션 id**(`muse-20261129-1`)를 넣으면 그 미션창의 "연결된 자료"에 바로 뜹니다.
+- 미션을 `완료` 로 바꾸면 게임에서 담당 비서가 보상(+30 XP · +25🪙)을 받고 축하 연출이 나옵니다. 진행률이 오를 때도 소량의 경험치가 쌓여요.
+- 대장님이 타워에서 직접 미션을 만들고(＋ 새 미션) 체크·상태 변경을 해도 같은 테이블에 저장됩니다.

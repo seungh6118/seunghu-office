@@ -1246,12 +1246,40 @@
     saveGame();
   }
 
+  /* 직원별 오늘 미션: 완료하면 담당 비서 보상, 진행률이 오르면 소량의 경험치 */
+  function syncDaily() {
+    if (!window.Missions || !state || typeof taskBucket !== 'function') return;
+    G.dq = G.dq || {};
+    const first = !G.dqInit;
+    G.dqInit = true;
+    window.Missions.today().concat(window.Missions.carry()).forEach((m) => {
+      const bucket = taskBucket(m.status);
+      const prev = G.dq[m.id];
+      const oid = m.ownerId;
+      if (prev && !first && oid && actors[oid]) {
+        if (bucket === 'done' && prev.b !== 'done') {
+          if (oid !== BOSS) { addXp(oid, 30); addCoins(25, oid); confetti(oid); say(actors[oid], pick(SAY[oid].done), { front: true }); } else addCoins(25, BOSS);
+          logEvent('🏆', `미션 완료: ${m.title}`, oid);
+          toast(`🏆 미션 완료 — ${m.title}`);
+        } else if (m.progress > prev.p && oid !== BOSS) {
+          addXp(oid, Math.max(1, Math.round((m.progress - prev.p) / 5)));
+        }
+      }
+      G.dq[m.id] = { b: bucket, p: m.progress };
+    });
+    saveGame();
+    if (window.Missions) window.Missions.renderBadge();
+  }
+  document.addEventListener('tower:missions', () => { if (built) { syncDaily(); renderCardSoon(); } });
+  function renderCardSoon() { if (cardCtx && cardCtx.kind === 'hero') renderCard(); }
+
   function onData() {
     if (!state) return;
     Object.keys(presCache).forEach((k) => delete presCache[k]);
     if (!built) { built = true; buildWorld(); buildStatic(); if (running) kick(); }
     syncMessages();
     syncQuests();
+    syncDaily();
     refreshDockSoon();
     renderTop();
     if (!dailyShown) { dailyShown = true; setTimeout(maybeDaily, 1800); }
@@ -1656,7 +1684,7 @@
           <span class="gb st"><i style="width:${pct}%"></i></span></span>
         <span class="qr-r">${b === 'done' ? '✔' : `${pct}%`}</span></button>`;
     }).join('') || '<p class="gr-empty">진행 중인 퀘스트가 없어요.</p>';
-    if (window.Missions) { window.Missions.board({ daily: missionHtml }); return; }
+    if (window.Missions) { window.Missions.board({ bonus: missionHtml }); return; }
     openSheet({
       emoji: '📋', title: '퀘스트 보드', sub: '완료하면 담당 비서가 +60 XP · +50🪙',
       html: `<h4 class="sh-h">오늘의 미션</h4><ul class="mission-list">${missionHtml}</ul>

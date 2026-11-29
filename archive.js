@@ -422,7 +422,7 @@ create trigger office_docs_touch before update on public.office_docs
     curDoc = d;
     listOpen = false;
     sheetRoute = 'doc';
-    const mission = d.task_id && typeof projectRows === 'function' ? projectRows().find((p) => String(p.id) === String(d.task_id)) : null;
+    const mission = d.task_id && window.Missions ? window.Missions.find(d.task_id) : null;
     const editable = d.source !== 'seed';
     const back = from && from.fn
       ? `<button class="doc-back" type="button" data-doc-backfn>${esc(from.label || '← 뒤로')}</button>`
@@ -432,7 +432,7 @@ create trigger office_docs_touch before update on public.office_docs
       sub: `${d.author || '미상'} · ${teamName(d.team)} · ${typeof fmtStamp === 'function' ? fmtStamp(d.updated_at) : ''}`,
       html: `${back}
         <div class="doc-head-chips">${statusChip(d)}<span class="doc-kind">${kindIco(d)} ${esc((KIND[d.kind] || KIND.report).label)}</span>${d.tags.map((t) => `<span class="doc-tag">#${esc(t)}</span>`).join('')}</div>
-        ${mission ? `<button class="doc-mission" type="button" data-doc-mission="${esc(mission.id)}">🎯 연결된 미션 · <b>${esc(mission.title)}</b> <span>${Math.round(Number(mission.progress) || 0)}%</span></button>` : ''}
+        ${mission ? `<button class="doc-mission" type="button" data-doc-mission="${esc(mission.id)}">🎯 연결된 ${mission.kind === 'project' ? '프로젝트' : '미션'} · <b>${esc(mission.title)}</b> <span>${Math.round(Number(mission.progress) || 0)}%</span></button>` : ''}
         ${d.summary ? `<p class="doc-summary">${esc(d.summary)}</p>` : ''}
         <article class="md">${md(d.content) || '<p class="gr-empty">본문이 비어 있어요.</p>'}</article>
         ${d.link && safeUrl(d.link) ? `<a class="doc-link" href="${esc(safeUrl(d.link))}" target="_blank" rel="noopener">🔗 원문 링크 열기</a>` : ''}
@@ -582,7 +582,7 @@ create trigger office_docs_touch before update on public.office_docs
     sheetRoute = 'edit';
     const owners = OWNER_OPTIONS.slice();
     if (cur.author && !owners.includes(cur.author)) owners.push(cur.author);
-    const missions = typeof projectRows === 'function' ? projectRows() : [];
+    const missions = window.Missions ? window.Missions.linkables() : [];
     const teams = [{ id: 'all', label: '전체' }].concat(((state && state.teams) || []).map((t) => ({ id: t.id, label: `${t.emoji} ${t.name}` })));
     openSheet({
       emoji: isNew ? '📝' : '✏️', title: isNew ? '새 자료' : '자료 편집', sub: '본문은 마크다운 — 제목(##)·표(|)·체크리스트(- [ ])를 쓸 수 있어요', doc: true,
@@ -594,7 +594,7 @@ create trigger office_docs_touch before update on public.office_docs
           <label class="field"><span>작성자</span><select name="author">${owners.map((o) => `<option ${o === cur.author ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
           <label class="field"><span>상태</span><select name="status">${STATUSES.map((s) => `<option ${s === cur.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
         </div>
-        <label class="field"><span>연결할 미션 <em>(선택)</em></span><select name="task_id"><option value="">— 없음 —</option>${missions.map((m) => `<option value="${esc(m.id)}" ${String(m.id) === String(cur.task_id) ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</select></label>
+        <label class="field"><span>연결할 미션 <em>(선택)</em></span><select name="task_id"><option value="">— 없음 —</option>${['미션', '프로젝트'].map((g) => { const l = missions.filter((m) => m.group === g); return l.length ? `<optgroup label="${g}">${l.map((m) => `<option value="${esc(m.id)}" ${String(m.id) === String(cur.task_id) ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label>
         <label class="field"><span>한 줄 요약 <em>(목록에 보여요)</em></span><input name="summary" type="text" maxlength="160" value="${esc(cur.summary)}" placeholder="예: 후보 3건 · 최저가 기준 비교" /></label>
         <label class="field"><span>본문</span><textarea name="content" class="doc-ta" rows="12" placeholder="## 요약&#10;- 핵심 1&#10;&#10;| 항목 | 값 |&#10;| --- | --- |">${esc(cur.content)}</textarea></label>
         <div class="doc-attach"><button type="button" class="ghost-btn" data-doc-attach>📎 파일·사진 첨부</button><input type="file" multiple hidden data-doc-file /><span class="doc-attach-n" data-doc-attach-n></span></div>

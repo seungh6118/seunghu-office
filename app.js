@@ -2570,6 +2570,15 @@ function renderLinkPanel() {
         ? `버킷 없음 · ${fmtSize(INLINE_MAX)} 이하만 본문에 내장` : '첫 첨부 때 확인'
     },
     (() => {
+      const st = window.Missions ? Missions.status() : { table: null, count: 0 };
+      return {
+        on: st.table === true,
+        warn: st.table !== true,
+        title: '미션 저장소',
+        text: st.table === true ? `office_missions 연결 · 미션 ${st.count}건` : st.table === false ? 'office_missions 테이블 없음 — 미션 보드에서 SQL 복사' : '확인 중'
+      };
+    })(),
+    (() => {
       const st = window.Archive ? Archive.status() : { table: null, count: 0 };
       return {
         on: st.table === true,
@@ -2592,7 +2601,7 @@ function renderLinkPanel() {
       </div>`).join('')}
     </div>
     <div class="lp-foot">
-      <span>외부 에이전트는 <code>office_messages</code> · <code>office_tasks</code> · <code>office_memos</code> · <code>office_agents</code> · <code>office_docs</code> 에 쓰면 바로 보여요.</span>
+      <span>외부 에이전트는 <code>office_messages</code> · <code>office_tasks</code> · <code>office_memos</code> · <code>office_agents</code> · <code>office_docs</code> · <code>office_missions</code> 에 쓰면 바로 보여요.</span>
       <a class="text-btn" href="https://github.com/seungh6118/seunghu-office/blob/main/AGENT_SYNC.md" target="_blank" rel="noopener">연동 가이드 ↗</a>
     </div>`;
 }

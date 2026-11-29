@@ -660,7 +660,7 @@ body, button, input, select, textarea { letter-spacing: 0; }
 /* 도트 UI 아이콘 16종 (assets/pixel/ui-icons.png, 16×16 도트 8×2 시트)
    data-i = 1 채팅 2 지령 3 퀘스트 4 팀 5 일지 6 서류함 7 코인 8 해 9 달 10 메뉴 11 닫기 12 보내기 13 더하기 14 검색 15 연필 16 핀 */
 .px-ico { --z: 1; display: inline-block; flex: none; width: calc(16px * var(--z)); height: calc(16px * var(--z)); vertical-align: -3px;
-  background: url(assets/pixel/ui-icons.png?v=20261129-ar1) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
+  background: url(assets/pixel/ui-icons.png?v=20261129-ar2) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
 .px-ico.is-s { --z: 1; }
 .g-ni .px-ico { --z: 2; vertical-align: top; }
 .g-actions button span.g-ni { display: block; height: 32px; line-height: 0; margin: 0 auto 1px; font-size: 0; }
@@ -841,3 +841,46 @@ h5.md-h { font-size: 14px; color: #3d4a6b; }
 .gc-ms-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .gc-ms-row .gb { height: 8px; }
 .gc-ms-row em { font-style: normal; font-weight: 800; font-size: 11px; text-align: right; }
+
+/* 직원별 오늘 미션 */
+.g-bdg-ms { background: #2f6fe0 !important; }
+.ms-view { margin-bottom: 10px; }
+.ms-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+.ms-day > span { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.ms-day > span em { padding: 0 7px; border: 2px solid var(--ink); background: #ffe9a8; font-size: 11px; font-style: normal; font-weight: 900; line-height: 17px; }
+.ms-day > button:not(.text-btn) { width: 40px; height: 36px; border: 2px solid var(--ink); background: var(--win-2); font-size: 13px; color: var(--ink); box-shadow: inset 0 -3px 0 0 var(--win-sh); }
+.ms-total { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 12.5px; }
+.ms-total .gb { flex: 1; height: 12px; }
+.ms-total b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.ms-toolbar { margin: 0 0 12px; }
+.ms-toolbar .primary-btn, .ms-toolbar .ghost-btn { width: 100%; min-height: 42px; }
+.ms-emp { margin: 0 0 14px; border: 3px solid var(--ink); background: #fff; box-shadow: inset 0 0 0 2px #fff, 3px 3px 0 0 rgba(10, 20, 44, .2); }
+.ms-emp.is-carry { background: #fff6f3; }
+.ms-emp-h { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--win-2); border-bottom: 3px solid var(--ink); }
+.ms-emp-id { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ms-emp-id b { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; }
+.ms-emp-id b small, .ms-now { font-size: 11.5px; font-weight: 500; color: #55627f; }
+.ms-now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-cnt { flex: none; padding: 0 8px; border: 2px solid var(--ink); background: #fff; font-size: 12px; font-style: normal; font-weight: 900; line-height: 19px; font-variant-numeric: tabular-nums; }
+.ms-cnt.is-all { background: #b5f0c9; }
+.ms-av-ico { font-size: 22px; }
+.ms-emp .ms-list { display: grid; gap: 8px; padding: 10px; margin: 0; }
+.ms-none { margin: 0; padding: 12px; font-size: 12.5px; color: #8a96ad; }
+.ms-emp .ms-card { border-left-width: 6px; }
+.ms-snip { font-size: 12.5px; color: #3d4a6b; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ms-carry-row { display: grid; gap: 4px; }
+.ms-carry-who { font-size: 11px; font-weight: 800; color: #b4432b; }
+.ms-sched { display: grid; gap: 6px; padding: 10px; margin: 0; list-style: none; }
+.ms-sched li { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.ms-sched time { flex: none; width: 46px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ms-sched span { flex: 1; min-width: 0; display: grid; }
+.ms-sched small { color: #64708a; }
+.ms-sched em { flex: none; font-style: normal; font-size: 11px; font-weight: 800; padding: 0 6px; border: 2px solid var(--ink); background: #fff; }
+.ms-hint { margin: 0 0 10px; font-size: 12px; color: #64708a; line-height: 1.55; }
+.ms-gap { margin-top: 10px; }
+.ms-title { margin: 0 0 4px; font-size: 16px; font-weight: 900; line-height: 1.4; overflow-wrap: anywhere; }
+.ms-stseg { margin-top: 8px; }
+.ms-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; }
+.ms-range input { width: 100%; }
+.ms-content { padding: 10px 12px; background: #f9fbff; border: 2px solid #c9d4ea; font-size: 13.5px; }
+.gc-ms-done { font-size: 11px; color: #3a8a5c; font-weight: 800; }
