@@ -652,6 +652,25 @@ let rtSocket = null;
 let rtHeartbeat = 0;
 let rtFails = 0;
 let rtRef = 0;
+/* 메시지 외 테이블: 따로 채널을 열어 한 테이블이 publication 에 없어도 다른 쪽이 영향받지 않게 한다 */
+const RT_TABLES = ['office_agents', 'office_tasks', 'office_missions', 'office_docs'];
+const RT_SQL = `do $$ declare t text; begin
+  foreach t in array array['office_messages','office_agents','office_tasks','office_missions','office_docs'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;`;
+sb.rtTables = {};
+const rtTimers = {};
+function rtOnTableChange(table) {
+  clearTimeout(rtTimers[table]);
+  rtTimers[table] = setTimeout(() => {
+    if (table === 'office_missions') { if (window.Missions) Missions.load(true); }
+    else if (table === 'office_docs') { if (window.Archive) Archive.load(true); }
+    else if (state) refreshLive();
+  }, 500);
+}
 function realtimeConnect() {
   if (rtSocket || rtFails > 3 || !('WebSocket' in window)) return;
   const wsUrl = `${SUPABASE.url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE.key)}&vsn=1.0.0`;
@@ -675,6 +694,16 @@ function realtimeConnect() {
       ref: String(rtRef),
       join_ref: String(rtRef)
     });
+    RT_TABLES.forEach((table) => {
+      rtRef += 1;
+      send({
+        topic: `realtime:rt-${table}`,
+        event: 'phx_join',
+        payload: { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: '*', schema: 'public', table }] } },
+        ref: String(rtRef),
+        join_ref: String(rtRef)
+      });
+    });
     clearInterval(rtHeartbeat);
     rtHeartbeat = setInterval(() => {
       rtRef += 1;
@@ -685,6 +714,19 @@ function realtimeConnect() {
     let msg = null;
     try { msg = JSON.parse(ev.data); } catch (e) { return; }
     if (!msg) return;
+    if (msg.topic && msg.topic.indexOf('realtime:rt-') === 0) {
+      const table = msg.topic.slice('realtime:rt-'.length);
+      if (msg.event === 'phx_reply') {
+        sb.rtTables[table] = msg.payload && msg.payload.status === 'ok' ? 'on' : 'error';
+        renderLinkPanel();
+      } else if (msg.event === 'system' && msg.payload && msg.payload.status === 'error') {
+        sb.rtTables[table] = 'error';
+        renderLinkPanel();
+      } else if (msg.event === 'postgres_changes' || msg.event === 'INSERT' || msg.event === 'UPDATE' || msg.event === 'DELETE') {
+        rtOnTableChange(table);
+      }
+      return;
+    }
     if (msg.event === 'phx_reply' && msg.topic === 'realtime:office-tower') {
       const ok = msg.payload && msg.payload.status === 'ok';
       sb.realtime = ok ? 'on' : 'error';
@@ -706,6 +748,7 @@ function realtimeConnect() {
     clearInterval(rtHeartbeat);
     if (rtSocket === ws) rtSocket = null;
     if (sb.realtime !== 'error') sb.realtime = 'off';
+    sb.rtTables = {};
     rtFails += 1;
     renderSyncBadge();
     if (rtFails <= 3) setTimeout(realtimeConnect, 5000 * rtFails);
@@ -2562,6 +2605,16 @@ function renderLinkPanel() {
       title: '새 글 알림',
       text: sb.realtime === 'on' ? '즉시 반영 (Realtime)' : (sb.ok ? '4초마다 새 글 확인' : '대기')
     },
+    (() => {
+      const n = RT_TABLES.filter((t) => sb.rtTables[t] === 'on').length;
+      const bad = RT_TABLES.filter((t) => sb.rtTables[t] === 'error');
+      return {
+        on: n === RT_TABLES.length,
+        warn: n !== RT_TABLES.length,
+        title: '비서·미션·자료 즉시 반영',
+        text: n === RT_TABLES.length ? '비서 상태 · 작업 · 미션 · 자료 모두 Realtime' : bad.length ? `${n}/${RT_TABLES.length} 연결 · 아래 "실시간 켜기 SQL"을 실행해 주세요` : (sb.ok ? '연결 중…' : '대기')
+      };
+    })(),
     {
       on: sb.storage === true,
       warn: sb.storage !== true,
@@ -2603,7 +2656,8 @@ function renderLinkPanel() {
     <div class="lp-foot">
       <span>외부 에이전트는 <code>office_messages</code> · <code>office_tasks</code> · <code>office_memos</code> · <code>office_agents</code> · <code>office_docs</code> · <code>office_missions</code> 에 쓰면 바로 보여요.</span>
       <a class="text-btn" href="https://github.com/seungh6118/seunghu-office/blob/main/AGENT_SYNC.md" target="_blank" rel="noopener">연동 가이드 ↗</a>
-    </div>`;
+    </div>
+    ${RT_TABLES.some((t) => sb.rtTables[t] === 'error') ? '<div class="lp-foot"><span>일부 테이블이 Realtime 에 없어요. SQL 을 복사해 Supabase SQL Editor 에서 Run 하면 즉시 반영돼요.</span><button class="text-btn" type="button" data-copy-rt-sql>실시간 켜기 SQL 복사</button></div>' : ''}`;
 }
 
 function agentCard(a) {
@@ -3398,3 +3452,8 @@ function boot() {
 }
 
 document.addEventListener('DOMContentLoaded', boot);
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-copy-rt-sql]')) return;
+  navigator.clipboard.writeText(RT_SQL).then(() => toast('SQL 을 복사했어요'), () => toast('복사하지 못했어요', 'error'));
+});
