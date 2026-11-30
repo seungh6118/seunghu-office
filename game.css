@@ -511,7 +511,8 @@ body.g-chat .cr-rooms { display: flex; }
 @font-face { font-family: "Galmuri11"; src: url(assets/fonts/Galmuri11.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: "Galmuri11"; src: url(assets/fonts/Galmuri11-Bold.woff2) format("woff2"); font-weight: 600 900; font-display: swap; }
 :root {
-  --font: "Galmuri11", "Galmuri9", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-px: "Galmuri11", "Galmuri9", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
   --ink: #141c33;
   --win: #f1f5fc;
   --win-2: #dfe8f7;
@@ -660,7 +661,7 @@ body, button, input, select, textarea { letter-spacing: 0; }
 /* 도트 UI 아이콘 16종 (assets/pixel/ui-icons.png, 16×16 도트 8×2 시트)
    data-i = 1 채팅 2 지령 3 퀘스트 4 팀 5 일지 6 서류함 7 코인 8 해 9 달 10 메뉴 11 닫기 12 보내기 13 더하기 14 검색 15 연필 16 핀 */
 .px-ico { --z: 1; display: inline-block; flex: none; width: calc(16px * var(--z)); height: calc(16px * var(--z)); vertical-align: -3px;
-  background: url(assets/pixel/ui-icons.png?v=20261129-ar2) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
+  background: url(assets/pixel/ui-icons.png?v=20261130-rd1) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
 .px-ico.is-s { --z: 1; }
 .g-ni .px-ico { --z: 2; vertical-align: top; }
 .g-actions button span.g-ni { display: block; height: 32px; line-height: 0; margin: 0 auto 1px; font-size: 0; }
@@ -884,3 +885,46 @@ h5.md-h { font-size: 14px; color: #3d4a6b; }
 .ms-range input { width: 100%; }
 .ms-content { padding: 10px 12px; background: #f9fbff; border: 2px solid #c9d4ea; font-size: 13.5px; }
 .gc-ms-done { font-size: 11px; color: #3a8a5c; font-weight: 800; }
+
+/* =========================================================
+   가독성: 도트 글꼴은 짧은 라벨·제목에만, 긴 글(채팅·본문·내용·입력)은 또렷한 고딕으로
+   ========================================================= */
+.g-top, .g-actions button, .gz-chip, .g-tag, .g-zl, .g-sync, .g-coins, .g-clock, .g-boss-txt, .gd-lv, .g-bdg, .g-live,
+.sheet-id h2, .gc-id h3, .gc-btns button, .gc-checkin, .primary-btn, .ghost-btn, .quick, .seg-btn, .doc-chip, .doc-st, .doc-new, .doc-go, .doc-plus,
+.ms-chip, .ms-banner, .ms-cnt, .ms-h, .ms-day b, .ms-total b, .ms-emp-id b, .ms-prog b, .doc-back, .text-btn,
+.sh-h, .tm-sec h4, .md .md-h, .tag-px, #chat-room .cr-title, .cr-head h2, .cr-tab, .mi-r {
+  font-family: var(--font-px);
+}
+.ms-emp-id b small, .gc-id h3 em, .gz-chip em { font-family: var(--font); }
+
+/* 채팅 */
+.msg-list, .bubble, .b-text, .b-quote, .msg-meta, .cmp-input, #chat-input, .ch-last, .ch-main, .att-file, .doc-ref .doc-main, .cr-sub, .cr-members, .sheet-quote {
+  font-family: var(--font);
+}
+.bubble .b-text { font-size: 15px; line-height: 1.55; font-weight: 500; letter-spacing: -.01em; }
+.bubble .b-quote span { font-size: 12.5px; }
+.msg-author, .msg-name { font-family: var(--font); font-weight: 700; }
+.msg-meta time { font-size: 11px; }
+
+/* 본문 · 카드 설명 · 폼 */
+.md, .ms-content, .ms-note, .ms-next, .ms-snip, .ms-meta, .ms-now, .doc-sum, .doc-meta, .doc-summary, .ms-empty, .ms-sched, .ms-none, .ms-hint,
+.sheet-id p, .sh-note, .gr-empty, .help-list, .action-item small, .gc-now, .gc-ms, .gc-pres, .log-list, .zone-who, .tk-txt, .toast,
+.field span, .field em, .field input, .field select, .field textarea, .doc-search, .ms-addstep input, .doc-setup, .doc-fixform {
+  font-family: var(--font);
+}
+.md { font-size: 15px; line-height: 1.75; }
+.ms-content { font-size: 14.5px; line-height: 1.7; }
+.ms-snip { font-size: 13px; color: #2f3b57; }
+.doc-card b, .ms-main b, .ms-title, .action-item b, .ch-main b, .gr-main b { font-family: var(--font); font-weight: 750; letter-spacing: -.01em; }
+.doc-card b, .ms-main b { font-size: 14.5px; }
+.doc-sum { font-size: 12.5px; color: #3d4a66; }
+.doc-meta, .ms-meta { color: #56637f; font-size: 11.5px; }
+.sheet-id p { color: #56637f; font-size: 12.5px; }
+.field span { font-weight: 700; }
+.field input, .field select, .field textarea { font-size: 15px; }
+
+/* 말풍선 · 티커 (게임 안 대사) */
+.g-bub { font-family: var(--font); font-size: 13px; font-weight: 600; line-height: 1.5; letter-spacing: -.01em; }
+.g-ticker .tk-txt { font-weight: 500; font-size: 12.5px; }
+.toast { font-weight: 600; }
+.gc-now p, .gc-now b { font-family: var(--font); }
