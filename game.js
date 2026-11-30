@@ -1742,19 +1742,24 @@
     }
   }
 
+  function dutyOf(id) {
+    const t = teamOf(id);
+    return t && t.memberDuty ? (t.memberDuty[id] || '') : '';
+  }
   function teamsSheet() {
     const rowsHtml = (ids) => ids.map((id) => {
       const p = presence(id);
       const a = actors[id];
       return `<button class="gr-row ${PRES[p.key].cls}" type="button" data-pick="${id}">
         <span class="gr-av">${charArt(id)}<i></i></span>
-        <span class="gr-main"><b>${esc(charById(id).name)}</b><span>${a ? `${a.act === 'walk' ? '🚶 이동 중' : `${ACT[a.act].icon} ${ACT[a.act].label}`}` : ''} · ${esc(locName(id))}</span></span>
+        <span class="gr-main"><b>${esc(charById(id).name)}</b><span>${a ? `${a.act === 'walk' ? '🚶 이동 중' : `${ACT[a.act].icon} ${ACT[a.act].label}`}` : ''} · ${esc(locName(id))}</span>${dutyOf(id) ? `<small class="gr-duty">${esc(dutyOf(id))}</small>` : ''}</span>
         <span class="gr-pres">${PRES[p.key].dot} ${PRES[p.key].label}</span></button>`;
     }).join('');
     const teamsHtml = teamList().map((t) => {
       const ids = (t.members || []).slice().sort((x, y) => (x === t.leader ? -1 : y === t.leader ? 1 : 0));
       const on = ids.filter((id) => presence(id).key === 'online').length;
-      return `<section class="tm-sec"><h4>${t.emoji} ${esc(t.name)}방 <span>팀장 ${esc(charById(t.leader).name)} · 접속 ${on}/${ids.length}</span></h4><div class="gr-list">${rowsHtml(ids)}</div></section>`;
+      const duties = (t.duties || []).map((d) => `<li>${esc(d)}</li>`).join('');
+      return `<section class="tm-sec"><h4>${t.emoji} ${esc(t.name)}방 <span>팀장 ${esc(charById(t.leader).name)} · 접속 ${on}/${ids.length}</span></h4>${duties ? `<div class="tm-duty"><b>담당 업무</b><ul>${duties}</ul></div>` : ''}<div class="gr-list">${rowsHtml(ids)}</div></section>`;
     }).join('');
     const rest = HERO_IDS.filter((id) => !teamOf(id));
     const zonesHtml = ZONES.filter((z) => z.id !== 'hall').map((z) => {

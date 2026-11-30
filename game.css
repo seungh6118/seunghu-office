@@ -661,7 +661,7 @@ body, button, input, select, textarea { letter-spacing: 0; }
 /* 도트 UI 아이콘 16종 (assets/pixel/ui-icons.png, 16×16 도트 8×2 시트)
    data-i = 1 채팅 2 지령 3 퀘스트 4 팀 5 일지 6 서류함 7 코인 8 해 9 달 10 메뉴 11 닫기 12 보내기 13 더하기 14 검색 15 연필 16 핀 */
 .px-ico { --z: 1; display: inline-block; flex: none; width: calc(16px * var(--z)); height: calc(16px * var(--z)); vertical-align: -3px;
-  background: url(assets/pixel/ui-icons.png?v=20261130-im1) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
+  background: url(assets/pixel/ui-icons.png?v=20261130-tm1) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
 .px-ico.is-s { --z: 1; }
 .g-ni .px-ico { --z: 2; vertical-align: top; }
 .g-actions button span.g-ni { display: block; height: 32px; line-height: 0; margin: 0 auto 1px; font-size: 0; }
@@ -936,3 +936,10 @@ h5.md-h { font-size: 14px; color: #3d4a6b; }
 .md-imgfail b { font-size: 13.5px; }
 .md-imgfail small { color: #56637f; word-break: break-all; }
 .md-imgfail a { justify-self: start; margin-top: 4px; padding: 6px 10px; border: 2px solid var(--ink); background: #fff; font-weight: 800; color: var(--px-blue); text-decoration: none; }
+
+/* 팀 담당 업무 */
+.tm-duty { margin: 0 0 10px; padding: 9px 11px; border: 2px solid var(--ink); background: #fffbe8; font-family: var(--font); font-size: 12.5px; line-height: 1.55; }
+.tm-duty b { font-family: var(--font-px); font-size: 12px; }
+.tm-duty ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+.tm-duty li { margin: 2px 0; }
+.gr-duty { display: block; margin-top: 2px; font-family: var(--font); font-size: 11.5px; line-height: 1.45; color: #56637f; font-weight: 500; }
