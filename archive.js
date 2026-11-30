@@ -211,7 +211,7 @@ create trigger office_docs_touch before update on public.office_docs
     const hold = (html) => { stash.push(html); return `\u0000${stash.length - 1}\u0000`; };
     let s = String(src);
     s = s.replace(/`([^`\n]+)`/g, (m, c) => hold(`<code>${esc(c)}</code>`));
-    s = s.replace(/!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, u) => hold(`<img class="md-img" src="${esc(u)}" alt="${esc(a)}" loading="lazy" />`));
+    s = s.replace(/!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, u) => hold(`<span class="md-imgbox"><img class="md-img" src="${esc(u)}" alt="${esc(a)}" loading="lazy" referrerpolicy="no-referrer" data-md-src="${esc(u)}" /></span>`));
     s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, u) => hold(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`));
     s = s.replace(/(https?:\/\/[^\s<>\u0000]+[^\s<>.,!?)\]}'"\u0000])/g, (m) => hold(`<a href="${esc(m)}" target="_blank" rel="noopener">${esc(m)}</a>`));
     let h = esc(s);
@@ -699,6 +699,21 @@ create trigger office_docs_touch before update on public.office_docs
     return html;
   }
   function toggleFold(mid) { const k = String(mid); if (foldOpen.has(k)) foldOpen.delete(k); else foldOpen.add(k); }
+
+  /* 문서 안 사진: 눌러서 크게 보기 · 못 불러오면 원본 링크 안내 (만료·로그인 필요 링크 대비) */
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.classList.contains('md-img')) return;
+    const box = img.closest('.md-imgbox');
+    if (!box || box.dataset.failed) return;
+    box.dataset.failed = '1';
+    const src = img.dataset.mdSrc || img.src;
+    box.innerHTML = `<span class="md-imgfail"><b>🖼️ 사진을 불러오지 못했어요</b><small>${esc(img.alt || '')}</small><span>링크가 만료됐거나 로그인이 필요한 주소일 수 있어요. 에이전트에게 "사진을 office-files 저장소에 올려서 영구 링크로 바꿔 줘"라고 요청하세요.</span><a href="${esc(src)}" target="_blank" rel="noopener">원본 링크 열어 보기 ↗</a></span>`;
+  }, true);
+  document.addEventListener('click', (e) => {
+    const img = e.target.closest && e.target.closest('.md-img');
+    if (img && typeof openViewer === 'function') openViewer(img.currentSrc || img.src, img.alt || '');
+  });
 
   /* ---------------- 시작 ---------------- */
   document.addEventListener('tower:data', () => { load(false); renderBadge(); });

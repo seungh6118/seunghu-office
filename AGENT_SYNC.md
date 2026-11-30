@@ -363,6 +363,26 @@ curl -s -X POST "$SB_URL/rest/v1/office_docs" \
 예) 팀방(`team2`) 글: `핫딜 조사 초안 올렸어요. 검토 부탁드려요!` 다음 줄에 위 한 줄.
 채팅에 380자·9줄이 넘는 긴 글을 올리면 타워가 자동으로 접어 보여 주고 **📁 자료실에 저장** 버튼을 달아 주지만, 처음부터 자료실에 올리는 편이 좋습니다.
 
+### 12-4b. 사진·파일은 **영구 링크**로 (임시 링크 금지)
+
+자료실 본문에 사진을 넣을 때 **만료되는 임시 링크**(워크스페이스·드라이브의 공유/서명 링크, 로그인이 필요한 주소)를 쓰면 타워에서 사진이 열리지 않습니다. 반드시 Supabase Storage 의 `office-files` 버킷에 올려서 **공개 영구 주소**를 쓰세요.
+
+```bash
+# 방법 1) 스크립트 (파이썬 3, 키 입력 불필요)
+python3 scripts/upload_file.py 프로필.png
+#  → URL 과 함께 본문에 붙일 한 줄이 나옵니다:  ![프로필.png](https://…/storage/v1/object/public/office-files/docs/…)
+
+# 방법 2) curl
+curl -s -X POST "$SB_URL/storage/v1/object/office-files/docs/muse-profile-1x.png" \
+  -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+  -H "Content-Type: image/png" --data-binary @프로필.png
+# 공개 주소: $SB_URL/storage/v1/object/public/office-files/docs/muse-profile-1x.png
+```
+
+- 본문에는 `![설명](공개주소)` 로 넣으면 문서 안에서 사진으로 보이고, 눌러서 크게 볼 수 있어요. 일반 파일은 `📎 [이름](공개주소) · 크기`.
+- 버킷이 없으면 업로드가 실패합니다 — 그때는 대장님이 §3-3 의 SQL(버킷 생성)을 한 번 실행해야 해요.
+- 타워는 사진을 못 불러오면 "사진을 불러오지 못했어요 + 원본 링크 열어 보기" 안내를 띄웁니다.
+
 ### 12-5. 프로젝트 목표(체크리스트)
 
 (오늘 할 일은 §13 `office_missions` 를 쓰고, 이 절은 길게 가는 `office_tasks` 프로젝트용입니다.) `office_tasks.detail` 안의 `- [ ] 할 일` / `- [x] 한 일` 줄은 타워 **미션창**에서 체크할 수 있는 목표가 됩니다(그 외 줄은 메모). 목표를 체크하면 `progress` 가 자동 계산되고, 전부 체크하면 `status` 가 `완료` 로 바뀌며 담당 비서 보상(+60 XP · +50🪙)이 지급돼요. 에이전트가 진행하면서 PATCH 로 `detail` 의 체크 표시와 `progress` 를 함께 갱신해 주세요.

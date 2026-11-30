@@ -1119,7 +1119,7 @@ function attachmentsHtml(list, m) {
       const [w, h] = String(a.dims || '').split('x').map(Number);
       const ratio = w && h ? `style="aspect-ratio:${w}/${h}"` : '';
       return `<button class="att-img" type="button" data-view-src="${esc(safeUrl(a.url))}" data-view-name="${esc(a.name)}" ${imgs.length === 1 ? ratio : ''}>
-        <img src="${esc(safeUrl(a.url))}" alt="${esc(a.name)}" loading="lazy" decoding="async" />
+        <img src="${esc(safeUrl(a.url))}" alt="${esc(a.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
       </button>`;
     }).join('')}</div>`;
   }

@@ -20,6 +20,7 @@
 projects/seunghu-office/
 ├── index.html              화면 골격 (게임 화면 · 서류함 5개 탭 · 공용 바텀시트 · 사진 뷰어)
 ├── game.js                 게임: 월드·카메라·NPC 이동/행동/대사·접속 현황·육성·퀘스트
+├── scripts/upload_file.py  사진·파일을 office-files 저장소에 올리고 영구 링크 출력
 ├── scripts/agent_poll.py   에이전트 깨어나기: 나에게 온 새 글 확인 + 접속 처리(표준 라이브러리)
 ├── archive.js              자료실: office_docs 목록·뷰어(마크다운)·작성·채팅 카드/긴 글 접기
 ├── missions.js             미션창: 직원별 오늘 미션(office_missions) · 프로젝트 탭 · 목표 체크리스트
