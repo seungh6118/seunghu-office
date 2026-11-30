@@ -24,8 +24,8 @@
   ];
   const KIND = {};
   KINDS.forEach((k) => { KIND[k.id] = k; });
-  const STATUSES = ['초안', '검토중', '수정요청', '확정'];
-  const STATUS_CLS = { 초안: 'draft', 검토중: 'review', 수정요청: 'fix', 확정: 'ok' };
+  const STATUSES = ['초안', '검토중', '수정요청', '승인대기', '확정'];
+  const STATUS_CLS = { 초안: 'draft', 검토중: 'review', 수정요청: 'fix', 승인대기: 'wait', 확정: 'ok' };
   const KIND_ALIAS = { 보고: 'report', 보고서: 'report', 조사: 'research', 리서치: 'research', 초안: 'draft', 자료: 'data', 데이터: 'data', 회의록: 'minutes', 메모: 'note' };
 
   const SQL = `create table if not exists public.office_docs (
@@ -55,7 +55,8 @@ create trigger office_docs_touch before update on public.office_docs
 
   /* ---------------- 상태 ---------------- */
   const AR = { rows: null, table: null, error: null, at: 0, loading: false, firstLoad: true };
-  let filter = Object.assign({ team: 'all', kind: 'all', q: '' }, readJson(FKEY, {}));
+  let filter = Object.assign({ team: 'all', kind: 'all', q: '', view: 'all' }, readJson(FKEY, {}));
+  filter.view = 'all';
   filter.q = '';
   const foldOpen = new Set();
 
@@ -112,7 +113,7 @@ create trigger office_docs_touch before update on public.office_docs
     let kind = String(r.kind || 'report').trim();
     kind = KIND[kind] ? kind : (KIND_ALIAS[kind] || 'report');
     let status = String(r.status || '초안').trim();
-    if (!STATUSES.includes(status)) status = /확정|완료|승인/.test(status) ? '확정' : /검토/.test(status) ? '검토중' : /수정/.test(status) ? '수정요청' : '초안';
+    if (!STATUSES.includes(status)) status = /승인대기|결재|대장/.test(status) ? '승인대기' : /확정|완료|승인/.test(status) ? '확정' : /검토/.test(status) ? '검토중' : /수정/.test(status) ? '수정요청' : '초안';
     const tags = Array.isArray(r.tags) ? r.tags : String(r.tags || '').split(/[,#]/).map((x) => x.trim()).filter(Boolean);
     return {
       id: String(r.id),
@@ -326,7 +327,7 @@ create trigger office_docs_touch before update on public.office_docs
       <div class="doc-setup-btns"><button type="button" class="ghost-btn" data-doc-copy-sql>SQL 복사</button></div></div>`;
   }
 
-  function listHtml() {
+  function listHtmlAll() {
     const all = allDocs();
     const unseen = new Set(unseenDocs().map((d) => d.id));
     const q = filter.q.trim().toLowerCase();
@@ -344,6 +345,79 @@ create trigger office_docs_touch before update on public.office_docs
         <input class="doc-search" type="search" placeholder="제목·내용·태그 검색" value="${esc(filter.q)}" data-doc-search enterkeyhint="search" /></div>
       <div class="doc-chips">${kindSeg}</div>
       <div class="doc-list" data-doc-list>${rows.length ? rows.map((d) => cardHtml(d, unseen.has(d.id))).join('') : `<p class="gr-empty">${q || filter.kind !== 'all' || filter.team !== 'all' ? '조건에 맞는 자료가 없어요.' : '아직 올라온 자료가 없어요. 오른쪽 위 ＋ 로 첫 자료를 남겨 보세요.'}</p>`}</div>`;
+  }
+
+
+  /* ---------------- 검토함 (팀장 검토 → 대장 승인) ---------------- */
+  const PENDING = ['검토중', '수정요청', '승인대기'];
+  const pendingDocs = () => realDocs().filter((d) => PENDING.includes(d.status));
+  function reviewerOf(d) {
+    const teams = (typeof state !== 'undefined' && state && state.teams) || [];
+    const t = teams.find((x) => x.id === d.team) || (d.authorId && typeof teamOf === 'function' ? teamOf(d.authorId) : null);
+    if (!t || !t.leader || t.leader === d.authorId) return OWNER_ID;
+    return t.leader;
+  }
+  function ago(iso) {
+    const m = Math.max(0, Math.round((Date.now() - ts(iso)) / 60000));
+    if (m < 2) return '방금';
+    if (m < 60) return `${m}분째`;
+    if (m < 60 * 24) return `${Math.floor(m / 60)}시간째`;
+    return `${Math.floor(m / 1440)}일째`;
+  }
+  const isLate = (d) => Date.now() - ts(d.updated_at) > 6 * 3600 * 1000;
+
+  function rvItem(d, kind) {
+    const who = kind === 'fix' ? (d.author || '작성자') : charById(reviewerOf(d)).name;
+    const label = kind === 'fix' ? `${who} 수정 중` : (reviewerOf(d) === OWNER_ID ? '대장 확정 대기' : `${who} 검토 대기`);
+    return `<div class="rv-item ${isLate(d) ? 'is-late' : ''}">${cardHtml(d, false)}
+      <div class="rv-bar"><span class="rv-age">⏱ ${esc(label)} · ${esc(ago(d.updated_at))}</span>
+        ${kind === 'boss' ? '' : `<button type="button" class="ghost-btn" data-rv-nudge="${esc(d.id)}">🔔 재촉</button>`}
+        ${kind !== 'fix' ? `<button type="button" class="primary-btn" data-rv-ok="${esc(d.id)}">✅ 확정</button>` : ''}</div></div>`;
+  }
+  function reviewHtml() {
+    const docs = pendingDocs();
+    const leaderQ = docs.filter((d) => d.status === '검토중' && reviewerOf(d) !== OWNER_ID);
+    const bossQ = docs.filter((d) => d.status === '승인대기' || (d.status === '검토중' && reviewerOf(d) === OWNER_ID));
+    const fixQ = docs.filter((d) => d.status === '수정요청');
+    const byAge = (a, b) => ts(a.updated_at) - ts(b.updated_at);
+    const sec = (title, sub, list, kind) => `<section class="rv-sec"><h4 class="sh-h">${title} <small>${list.length}건</small></h4><p class="rv-sub">${sub}</p>${list.length ? list.sort(byAge).map((d) => rvItem(d, kind)).join('') : '<p class="ms-none">없어요 👍</p>'}</section>`;
+    return `${setupNote()}
+      <div class="rv-sum"><span><b>${leaderQ.length}</b>팀장 검토</span><span><b>${bossQ.length}</b>대장 확정</span><span><b>${fixQ.length}</b>수정 중</span></div>
+      <div data-doc-list>
+      ${sec('🧑‍💼 팀장 검토 대기', '팀원이 올린 자료를 팀장이 먼저 봐요. 6시간이 넘으면 빨간 줄이 떠요.', leaderQ, 'leader')}
+      ${sec('👑 대장 확정 대기', '팀장 검토를 마쳤거나 팀장이 직접 올린 자료예요.', bossQ, 'boss')}
+      ${sec('✍️ 수정 요청 중', '대장·팀장이 고쳐 달라고 한 자료예요.', fixQ, 'fix')}
+      </div>`;
+  }
+  async function rvClick(e) {
+    const ok = e.target.closest('[data-rv-ok]');
+    if (ok) {
+      const d = findDoc(ok.dataset.rvOk);
+      if (d) { await patch(d, { status: '확정' }); notifyAuthor(d, `✅ 「${d.title}」 확정했어요. 수고했어요!`); toast('✅ 확정했어요'); renderList(); }
+      return true;
+    }
+    const nu = e.target.closest('[data-rv-nudge]');
+    if (nu) {
+      const d = findDoc(nu.dataset.rvNudge);
+      if (!d) return true;
+      const target = d.status === '수정요청' ? d.authorId : reviewerOf(d);
+      const tag = target && target !== OWNER_ID ? `@${charById(target).name} ` : '';
+      const what = d.status === '수정요청' ? '수정을 마무리해 주세요' : '검토를 부탁해요';
+      postToChat(roomOf(d), `${tag}🔔 ${what} — 「${d.title}」 (${ago(d.updated_at)} 대기)\n📁 자료실: ${d.id}`);
+      toast('채팅으로 재촉했어요');
+      return true;
+    }
+    return false;
+  }
+
+  function viewToggle() {
+    const n = pendingDocs().length;
+    return `<div class="seg is-fill doc-viewseg"><button type="button" class="seg-btn ${filter.view === 'all' ? 'is-active' : ''}" data-doc-view="all">📁 전체 자료</button><button type="button" class="seg-btn ${filter.view === 'review' ? 'is-active' : ''}" data-doc-view="review">📥 검토함${n ? ` ${n}` : ''}</button></div>`;
+  }
+
+  function listHtml() {
+    if (filter.view === 'review') return `${viewToggle()}${reviewHtml()}`;
+    return `${viewToggle()}${listHtmlAll()}`;
   }
 
   function renderList(soft) {
@@ -367,6 +441,7 @@ create trigger office_docs_touch before update on public.office_docs
   function openList(opts) {
     const o = opts || {};
     curFrom = null;
+    if (o.view) filter.view = o.view;
     if (o.team) filter.team = o.team;
     if (o.taskId === undefined) filter.q = filter.q || '';
     listOpen = true;
@@ -394,6 +469,9 @@ create trigger office_docs_touch before update on public.office_docs
   }
 
   function listClick(e) {
+    const vw = e.target.closest('[data-doc-view]');
+    if (vw) { filter.view = vw.dataset.docView; renderList(); return; }
+    if (e.target.closest('[data-rv-ok], [data-rv-nudge]')) { rvClick(e); return; }
     const c = e.target.closest('[data-doc]');
     if (c) { openDoc(c.dataset.doc); return; }
     const t = e.target.closest('[data-doc-team]');
@@ -722,7 +800,7 @@ create trigger office_docs_touch before update on public.office_docs
 
   window.Archive = {
     open: openList, openDoc, openEditor, saveFromText, load, md, docsOfTask, findDoc, realDocs, unseenCount: () => unseenDocs().length,
-    renderBadge, bubbleBody, chatCards, stripRefs, isLong, toggleFold, KINDS, SQL,
+    renderBadge, openReview: () => openList({ view: 'review' }), reviewCount: () => pendingDocs().length, reviewerOf, bubbleBody, chatCards, stripRefs, isLong, toggleFold, KINDS, SQL,
     status: () => ({ table: AR.table, error: AR.error, count: realDocs().length })
   };
   window.addEventListener('pageshow', renderBadge);

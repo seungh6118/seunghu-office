@@ -1195,7 +1195,7 @@
         const id = normSender(r.sender);
         if (id && HERO_IDS.indexOf(id) >= 0) gainMsgXp(id);
         /* 대장이 @전원/@모두 로 소집하면 모두 회의실로 */
-        if (id === BOSS && Date.now() - ts(r.created_at) < 120000 && /@(전원|모두)/.test(String(r.content || ''))) startMeeting(nowS(), BOSS);
+        if (Date.now() - ts(r.created_at) < 120000 && ((id === BOSS && /@(전원|모두)/.test(String(r.content || ''))) || /^\s*(@\S+\s*)*\[안건/.test(String(r.content || '')))) startMeeting(nowS(), BOSS);
         /* 대장이 @멘션하면 그 비서가 달려온다 */
         if (id === BOSS && Date.now() - ts(r.created_at) < 120000) {
           mentionedIds(r.content).forEach((hid) => {
@@ -1639,11 +1639,13 @@
     openSheet({
       emoji: '💬', title: '채팅방', sub: '방마다 들어 있는 멤버와 접속 현황이 보여요',
       html: `<div class="ch-list">${rows}</div>
+        <button class="ghost-btn is-block" type="button" data-open-meet>🗣️ 회의 · 안건 보기 <span class="mt-badge" data-mt-badge hidden></span></button>
         <button class="ghost-btn is-block" type="button" data-convene-now>📣 전원 소집 회의 (전체 회의실)</button>
         <p class="ch-hint">1팀방·2팀방에는 그 팀원만 말할 수 있어요. 방 이름은 방 안에서 ✏️ 로 바꿀 수 있어요.</p>`,
       onClick: (e) => {
         const o = e.target.closest('[data-chat-open]');
         if (o) { openChatFromGame(o.dataset.chatOpen); return; }
+        if (e.target.closest('[data-open-meet]')) { if (window.Meetings) window.Meetings.open(); return; }
         if (e.target.closest('[data-convene-now]')) { closeSheet(); openChatFromGame('boardroom'); setTimeout(() => { if (typeof openConveneSheet === 'function') openConveneSheet(); }, 350); }
       }
     });
@@ -1795,11 +1797,15 @@
     openSheet({
       emoji: '🗂️', title: '서류함', sub: '게임 밖의 업무 도구',
       html: `<div class="action-list">${items.map((i) => `<button class="action-item" type="button" data-exit="${i.id}"><span class="ai-ico">${i.ico}</span><span class="mn-main"><b>${i.t}</b><small>${i.d}</small></span></button>`).join('')}</div>
+        <div class="action-list mn-gap"><button class="action-item" type="button" data-open-meet><span class="ai-ico">🗣️</span><span class="mn-main"><b>회의 · 안건</b><small>안건·의견·결정 한눈에</small></span></button>
+        <button class="action-item" type="button" data-open-review><span class="ai-ico">📥</span><span class="mn-main"><b>검토함</b><small>팀장 검토 · 대장 확정 대기 자료</small></span></button></div>
         <div class="action-list mn-gap"><button class="action-item" type="button" data-help><span class="ai-ico">❓</span><span class="mn-main"><b>게임 방법</b><small>조작 · 육성 · 접속 표시</small></span></button>
         <button class="action-item" type="button" data-refresh><span class="ai-ico">🔄</span><span class="mn-main"><b>DB 새로고침</b><small>실시간 데이터 다시 불러오기</small></span></button></div>`,
       onClick: (e) => {
         const x = e.target.closest('[data-exit]');
         if (x) { exitGame(x.dataset.exit); return; }
+        if (e.target.closest('[data-open-meet]')) { if (window.Meetings) window.Meetings.open(); return; }
+        if (e.target.closest('[data-open-review]')) { if (window.Archive) window.Archive.openReview(); return; }
         if (e.target.closest('[data-help]')) { helpSheet(); return; }
         if (e.target.closest('[data-refresh]')) { closeSheet(); if (typeof loadState === 'function') loadState({ manual: true }); }
       }

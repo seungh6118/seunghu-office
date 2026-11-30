@@ -458,7 +458,7 @@ create trigger office_missions_touch before update on public.office_missions
     const isNew = !m;
     const pr = preset || {};
     const owners = OWNER_OPTIONS.slice();
-    const cur = m || { id: '', day: pr.day || todayKey(), owner: pr.owner || '후후', title: '', content: '', status: '대기', progress: 0, link: '' };
+    const cur = m || { id: '', day: pr.day || todayKey(), owner: pr.owner || '후후', title: pr.title || '', content: pr.content || '', status: '대기', progress: 0, link: '' };
     if (cur.owner && !owners.includes(cur.owner)) owners.push(cur.owner);
     openSheet({
       emoji: isNew ? '📝' : '✏️', title: isNew ? '새 미션' : '미션 편집', sub: '누가 · 언제 · 무엇을 할지 정해 주세요', doc: true,
@@ -641,7 +641,7 @@ create trigger office_missions_touch before update on public.office_missions
   document.addEventListener('tower:docs', () => rerenderIfOpen());
 
   window.Missions = {
-    board, open, find, linkables, heroHtml, renderBadge, load, parse, build, SQL,
+    board, open, find, linkables, create: (preset) => openEditor(null, preset), heroHtml, renderBadge, load, parse, build, SQL,
     today: () => dayMissions(todayKey()), carry: carryMissions, all: allMissions, activeCount: todayOpen,
     status: () => ({ table: M.table, count: allMissions().length })
   };
