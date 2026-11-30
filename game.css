@@ -661,7 +661,7 @@ body, button, input, select, textarea { letter-spacing: 0; }
 /* 도트 UI 아이콘 16종 (assets/pixel/ui-icons.png, 16×16 도트 8×2 시트)
    data-i = 1 채팅 2 지령 3 퀘스트 4 팀 5 일지 6 서류함 7 코인 8 해 9 달 10 메뉴 11 닫기 12 보내기 13 더하기 14 검색 15 연필 16 핀 */
 .px-ico { --z: 1; display: inline-block; flex: none; width: calc(16px * var(--z)); height: calc(16px * var(--z)); vertical-align: -3px;
-  background: url(assets/pixel/ui-icons.png?v=20261130-tm1) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
+  background: url(assets/pixel/ui-icons.png?v=20261130-tm2) 0 0 / calc(128px * var(--z)) calc(32px * var(--z)) no-repeat; image-rendering: pixelated; }
 .px-ico.is-s { --z: 1; }
 .g-ni .px-ico { --z: 2; vertical-align: top; }
 .g-actions button span.g-ni { display: block; height: 32px; line-height: 0; margin: 0 auto 1px; font-size: 0; }
